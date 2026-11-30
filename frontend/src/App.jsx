@@ -11,7 +11,8 @@ import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import Auth from "./pages/Auth/Auth";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Landing from "./pages/Landing/Landing";
-import MyQuestions from "./pages/Myquestion/myquestion";
+import MyQuestions from "./pages/MyQuestion/myQuestion";
+import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
 
 function App() {
@@ -50,18 +51,10 @@ function App() {
               }
             />
             <Route
-              path="/question/:id"
+              path="/question/:questionHash"
               element={
                 <ProtectedRoute>
-                  <h1>Question Detail Page</h1>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/rag-documents"
-              element={
-                <ProtectedRoute>
-                  <h1>RAG Documents Page</h1>
+                  <QuestionDetail />
                 </ProtectedRoute>
               }
             />
