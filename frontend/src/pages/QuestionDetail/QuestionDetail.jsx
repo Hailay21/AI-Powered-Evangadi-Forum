@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service";
-// import { answerService } from "../../services/answer/answer.service";
+import { answerService } from "../../services/answer/answer.service";
 import styles from "./QuestionDetail.module.css";
 
 export default function QuestionDetail() {
@@ -20,9 +20,18 @@ export default function QuestionDetail() {
   const isLoading = loadedQuestionHash !== questionHash;
 
   useEffect(() => {
+    // add: this code ensures that we only fetch the question when the questionHash changes, and it handles the case where questionHash is undefined or null.
+    if (!questionHash) {
+      setQuestion(null);
+      setAnswers([]);
+      setError("Question hash is missing from the URL.");
+      setLoadedQuestionHash(questionHash);
+      return;
+    }
     let mounted = true;
     questionService
       .getSingleQuestion(questionHash)
+
       .then((response) => {
         if (!mounted) return;
         setQuestion(response.question);
