@@ -13,6 +13,11 @@ export default function QuestionDetail() {
   const [answers, setAnswers] = useState([]);
   const [answerText, setAnswerText] = useState("");
   const [fitResult, setFitResult] = useState(null);
+  // added for update answer
+  const [editingAnswerId, setEditingAnswerId] = useState(null);
+  const [editAnswerText, setEditAnswerText] = useState("");
+  const [isUpdatingAnswer, setIsUpdatingAnswer] = useState(false);
+  //end her
   const [loadedQuestionHash, setLoadedQuestionHash] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
@@ -102,6 +107,57 @@ export default function QuestionDetail() {
     }
   };
 
+  //added code for update answer
+  const startEditingAnswer = (answer) => {
+    setEditingAnswerId(answer.id);
+    setEditAnswerText(answer.content);
+    setError("");
+  };
+
+  const cancelEditingAnswer = () => {
+    setEditingAnswerId(null);
+    setEditAnswerText("");
+    setError("");
+  };
+
+  const saveEditedAnswer = async (event, answerId) => {
+    event.preventDefault();
+    setError("");
+
+    if (editAnswerText.trim().length < 20) {
+      setError("Answer must be at least 20 characters.");
+      return;
+    }
+
+    setIsUpdatingAnswer(true);
+
+    try {
+      const response = await answerService.updateAnswer(
+        answerId,
+        editAnswerText,
+      );
+
+      const updatedAnswer = response.data;
+
+      setAnswers((currentAnswers) =>
+        currentAnswers.map((answer) =>
+          answer.id === answerId ? updatedAnswer : answer,
+        ),
+      );
+
+      setEditingAnswerId(null);
+      setEditAnswerText("");
+    } catch (err) {
+      setError(
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Unable to update your answer.",
+      );
+    } finally {
+      setIsUpdatingAnswer(false);
+    }
+  };
+  // end her
   if (isLoading) return <p className={styles.state}>Loading question...</p>;
   if (error && !question)
     return (
@@ -133,7 +189,8 @@ export default function QuestionDetail() {
         {answers.length === 0 && (
           <p className={styles.empty}>No answers yet. Be the first to help.</p>
         )}
-        {answers.map((answer) => (
+        {/* remove this code for update answer */}
+        {/* {answers.map((answer) => (
           <article key={answer.id} className={styles.answer}>
             <div className={styles.markdown}>
               <ReactMarkdown>{answer.content}</ReactMarkdown>
@@ -142,7 +199,84 @@ export default function QuestionDetail() {
               {answer.author?.firstName} {answer.author?.lastName}
             </small>
           </article>
-        ))}
+        ))} */}
+
+        {/* replace this code */}
+        {answers.map((answer) => {
+          const canEditAnswer = Number(user?.id) === Number(answer.author?.id);
+
+          return (
+            <article key={answer.id} className={styles.answer}>
+              {editingAnswerId === answer.id ? (
+                <form
+                  onSubmit={(event) => saveEditedAnswer(event, answer.id)}
+                  className={styles.editAnswerForm}
+                >
+                  <label htmlFor={`edit-answer-${answer.id}`}>
+                    Edit your answer
+                  </label>
+
+                  <textarea
+                    id={`edit-answer-${answer.id}`}
+                    value={editAnswerText}
+                    onChange={(event) => setEditAnswerText(event.target.value)}
+                    rows={6}
+                    minLength={20}
+                    required
+                  />
+
+                  {error && (
+                    <p className={styles.error} role="alert">
+                      {error}
+                    </p>
+                  )}
+
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      onClick={cancelEditingAnswer}
+                      disabled={isUpdatingAnswer}
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="submit"
+                      className={styles.primaryButton}
+                      disabled={isUpdatingAnswer}
+                    >
+                      {isUpdatingAnswer ? "Saving..." : "Save Changes"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className={styles.markdown}>
+                    <ReactMarkdown>{answer.content}</ReactMarkdown>
+                  </div>
+
+                  <small className={styles.byline}>
+                    {answer.author?.firstName} {answer.author?.lastName}
+                  </small>
+
+                  {canEditAnswer && (
+                    <div className={styles.answerActions}>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={() => startEditingAnswer(answer)}
+                      >
+                        Edit Answer
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </article>
+          );
+        })}
+        {/* end her */}
       </section>
       {isOwner ? (
         <p className={styles.notice}>You cannot answer your own question.</p>

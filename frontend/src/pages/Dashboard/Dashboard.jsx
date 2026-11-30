@@ -168,57 +168,70 @@ export default function Dashboard() {
 
   return (
     <div className={styles.dashboard}>
-      <section
+      {/* fix:  when users search disappear  Dashboard overview card */}
+      {!searchTerm && (
+        <section
+          className={styles.dashboard__overview}
+          aria-labelledby="dashboard-welcome"
+        >
+          {/* old code  */}
+          {/* <section
         className={styles.dashboard__overview}
         aria-labelledby="dashboard-welcome"
-      >
-        <p className={styles.dashboard__eyebrow}>Forum home</p>
-        <h1 className={styles.dashboard__welcome} id="dashboard-welcome">
-          {welcomeLine}
-        </h1>
-        <p className={styles.dashboard__intro}>
-          Start a topic, revisit your own threads, or skim the live feed. Search
-          above works from any page once you are back on Home.
-        </p>
-
-        <nav className={styles.dashboard__shortcuts} aria-label="Forum actions">
-          {SHORTCUTS.map(({ title, description, path, Icon }) => (
-            <Link className={styles.dashboard__shortcut} key={path} to={path}>
-              <span className={styles.dashboard__shortcutIcon} aria-hidden>
-                <Icon size={20} />
-              </span>
-              <span className={styles.dashboard__shortcutCopy}>
-                <span className={styles.dashboard__shortcutTitle}>{title}</span>
-                <span className={styles.dashboard__shortcutDescription}>
-                  {description}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </nav>
-
-        {isLoading ? (
-          <p className={styles.dashboard__snapshot} role="status">
-            Loading snapshot for the list below…
+      > */}
+          <p className={styles.dashboard__eyebrow}>Forum home</p>
+          <h1 className={styles.dashboard__welcome} id="dashboard-welcome">
+            {welcomeLine}
+          </h1>
+          <p className={styles.dashboard__intro}>
+            Start a topic, revisit your own threads, or skim the live feed.
+            Search above works from any page once you are back on Home.
           </p>
-        ) : !errorMessage ? (
-          <div className={styles.dashboard__snapshot}>
-            <p className={styles.dashboard__snapshotCaption}>
-              Figures below describe the newest threads in this feed (up to 100
-              from the API).
-            </p>
-            <dl className={styles.dashboard__stats}>
-              {stats.map(({ label, value }) => (
-                <div className={styles.dashboard__stat} key={label}>
-                  <dt className={styles.dashboard__statLabel}>{label}</dt>
-                  <dd className={styles.dashboard__statValue}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
-      </section>
 
+          <nav
+            className={styles.dashboard__shortcuts}
+            aria-label="Forum actions"
+          >
+            {SHORTCUTS.map(({ title, description, path, Icon }) => (
+              <Link className={styles.dashboard__shortcut} key={path} to={path}>
+                <span className={styles.dashboard__shortcutIcon} aria-hidden>
+                  <Icon size={20} />
+                </span>
+                <span className={styles.dashboard__shortcutCopy}>
+                  <span className={styles.dashboard__shortcutTitle}>
+                    {title}
+                  </span>
+                  <span className={styles.dashboard__shortcutDescription}>
+                    {description}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </nav>
+
+          {isLoading ? (
+            <p className={styles.dashboard__snapshot} role="status">
+              Loading snapshot for the list below…
+            </p>
+          ) : !errorMessage ? (
+            <div className={styles.dashboard__snapshot}>
+              <p className={styles.dashboard__snapshotCaption}>
+                Figures below describe the newest threads in this feed (up to
+                100 from the API).
+              </p>
+              <dl className={styles.dashboard__stats}>
+                {stats.map(({ label, value }) => (
+                  <div className={styles.dashboard__stat} key={label}>
+                    <dt className={styles.dashboard__statLabel}>{label}</dt>
+                    <dd className={styles.dashboard__statValue}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
+        </section>
+        // add
+      )}
       <section className={styles.dashboard__feed} aria-labelledby="feed-title">
         <header className={styles.dashboard__feedHeader}>
           <div>
