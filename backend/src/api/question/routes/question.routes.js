@@ -7,6 +7,7 @@ import {
   getSingleQuestionValidation,
   generateQuestionDraftCoachValidation,
   assessAnswerAgainstQuestionValidation,
+  updateQuestionValidation,
 } from "../validations/question.validation.js";
 import {
   createQuestionController,
@@ -16,6 +17,7 @@ import {
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
   assessAnswerAgainstQuestionController,
+  updateQuestionController,
 } from "../controller/question.controller.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
 
@@ -100,4 +102,16 @@ router.post(
 );
 // T-18 end here
 
+// added code
+/**
+ * @route PUT /api/questions/:questionHash
+ * @desc Update an existing question
+ * @access Private - Question owner only
+ */
+router.put(
+  "/:questionHash",
+  authenticateUser,
+  updateQuestionValidation,
+  updateQuestionController,
+);
 export default router;

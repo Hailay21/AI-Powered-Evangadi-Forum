@@ -8,4 +8,15 @@ export const answerService = {
     });
     return response.data;
   },
+
+  // added code for update answer
+  async updateAnswer(answerId, content) {
+    const response = await apiClient.patch(`/api/answers/${answerId}`, {
+      content: content.trim(),
+    });
+
+    return response.data;
+  },
 };
+
+// added code for update answer

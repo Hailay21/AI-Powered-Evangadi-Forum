@@ -230,3 +230,34 @@
     flex-direction: column-reverse;
   }
 }
+
+/* added for update answer */
+.editAnswerForm {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editAnswerForm label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+}
+
+.editAnswerForm textarea {
+  width: 100%;
+  min-height: 10rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: var(--surface);
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.answerActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
