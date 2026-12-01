@@ -596,7 +596,7 @@ export default function QuestionDetail() {
             relatedQuestions.map((item) => (
               <div key={item.id} className={styles.relatedItem}>
                 <Link
-                  to={`/questions/${item.questionHash}`}
+                  to={`/question/${item.questionHash}`}
                   className={styles.relatedLink}
                 >
                   {item.title}
@@ -611,7 +611,6 @@ export default function QuestionDetail() {
 
           <div className={styles.sidebarFooter}>
             <strong>Explore more questions!</strong>
-
             <p>Discover more answers from the community.</p>
 
             <Link to="/dashboard" className={styles.browseButton}>
