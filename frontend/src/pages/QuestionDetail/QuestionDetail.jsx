@@ -17,6 +17,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service";
 import { answerService } from "../../services/answer/answer.service";
 import styles from "./QuestionDetail.module.css";
+import BackButton from "../../components/BackButton/BackButton";
 
 export default function QuestionDetail() {
   const { questionHash } = useParams();
@@ -336,288 +337,292 @@ export default function QuestionDetail() {
   // =====================================
 
   return (
-    <div className={styles.page}>
-      <div className={styles.detailLayout}>
-        {/* LEFT SIDE */}
-        <main className={styles.mainContent}>
-          {/* QUESTION DETAILS */}
-          <article className={styles.question}>
-            <p className={styles.eyebrow}>Question</p>
+    <div className={styles.questionPage}>
+      <BackButton fallback="/dashboard" />
+      <div className={styles.page}>
+        <div className={styles.detailLayout}>
+          {/* LEFT SIDE */}
+          <main className={styles.mainContent}>
+            {/* QUESTION DETAILS */}
+            <article className={styles.question}>
+              <p className={styles.eyebrow}>Question</p>
 
-            <h2>{question.title}</h2>
+              <h2>{question.title}</h2>
 
-            <div className={styles.markdown}>
-              <ReactMarkdown>{question.content}</ReactMarkdown>
-            </div>
+              <div className={styles.markdown}>
+                <ReactMarkdown>{question.content}</ReactMarkdown>
+              </div>
 
-            <small className={styles.byline}>
-              Asked by {question.author?.firstName} {question.author?.lastName}
-            </small>
-          </article>
+              <small className={styles.byline}>
+                Asked by {question.author?.firstName}{" "}
+                {question.author?.lastName}
+              </small>
+            </article>
 
-          {/* ANSWERS */}
-          <section className={styles.answers}>
-            <header className={styles.sectionHeader}>
-              <h3>Answers</h3>
-              <span>{answers.length}</span>
-            </header>
+            {/* ANSWERS */}
+            <section className={styles.answers}>
+              <header className={styles.sectionHeader}>
+                <h3>Answers</h3>
+                <span>{answers.length}</span>
+              </header>
 
-            {answers.length === 0 && (
-              <p className={styles.empty}>
-                No answers yet. Be the first to help.
-              </p>
-            )}
-
-            {answers.map((answer) => {
-              const canEditAnswer =
-                Number(user?.id) === Number(answer.author?.id);
-
-              return (
-                <article key={answer.id} className={styles.answer}>
-                  {editingAnswerId === answer.id ? (
-                    <form
-                      onSubmit={(event) => saveEditedAnswer(event, answer.id)}
-                      className={styles.editAnswerForm}
-                    >
-                      <label htmlFor={`edit-answer-${answer.id}`}>
-                        Edit your answer
-                      </label>
-
-                      <textarea
-                        id={`edit-answer-${answer.id}`}
-                        value={editAnswerText}
-                        onChange={(event) =>
-                          setEditAnswerText(event.target.value)
-                        }
-                        rows={6}
-                        minLength={20}
-                        required
-                      />
-
-                      {error && (
-                        <p className={styles.error} role="alert">
-                          {error}
-                        </p>
-                      )}
-
-                      <div className={styles.actions}>
-                        <button
-                          type="button"
-                          className={styles.secondaryButton}
-                          onClick={cancelEditingAnswer}
-                          disabled={isUpdatingAnswer}
-                        >
-                          Cancel
-                        </button>
-
-                        <button
-                          type="submit"
-                          className={styles.primaryButton}
-                          disabled={isUpdatingAnswer}
-                        >
-                          {isUpdatingAnswer ? "Saving..." : "Save Changes"}
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <>
-                      <div className={styles.markdown}>
-                        <ReactMarkdown>{answer.content}</ReactMarkdown>
-                      </div>
-
-                      <small className={styles.byline}>
-                        {answer.author?.firstName} {answer.author?.lastName}
-                      </small>
-
-                      {canEditAnswer && (
-                        <div className={styles.answerActions}>
-                          <button
-                            type="button"
-                            className={styles.secondaryButton}
-                            onClick={() => startEditingAnswer(answer)}
-                          >
-                            Edit Answer
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </article>
-              );
-            })}
-          </section>
-
-          {/* ANSWER FORM */}
-          {isOwner ? (
-            <p className={styles.notice}>
-              You cannot answer your own question.
-            </p>
-          ) : (
-            <form onSubmit={postAnswer} className={styles.answerForm}>
-              <h3>Your answer</h3>
-
-              <p>Share a clear, relevant response. Markdown is supported.</p>
-
-              {error && (
-                <p className={styles.error} role="alert">
-                  {error}
+              {answers.length === 0 && (
+                <p className={styles.empty}>
+                  No answers yet. Be the first to help.
                 </p>
               )}
 
-              {/* TEXT EDITOR TOOLBAR */}
-              <div className={styles.toolbar}>
-                <button
-                  type="button"
-                  title="Bold"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyMarkdown("**", "**")}
-                >
-                  <Bold size={18} />
-                </button>
+              {answers.map((answer) => {
+                const canEditAnswer =
+                  Number(user?.id) === Number(answer.author?.id);
 
-                <button
-                  type="button"
-                  title="Italic"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyMarkdown("*", "*")}
-                >
-                  <Italic size={18} />
-                </button>
+                return (
+                  <article key={answer.id} className={styles.answer}>
+                    {editingAnswerId === answer.id ? (
+                      <form
+                        onSubmit={(event) => saveEditedAnswer(event, answer.id)}
+                        className={styles.editAnswerForm}
+                      >
+                        <label htmlFor={`edit-answer-${answer.id}`}>
+                          Edit your answer
+                        </label>
 
-                <button
-                  type="button"
-                  title="Code"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyMarkdown("`", "`", "code")}
-                >
-                  <Code2 size={18} />
-                </button>
+                        <textarea
+                          id={`edit-answer-${answer.id}`}
+                          value={editAnswerText}
+                          onChange={(event) =>
+                            setEditAnswerText(event.target.value)
+                          }
+                          rows={6}
+                          minLength={20}
+                          required
+                        />
 
-                <button
-                  type="button"
-                  title="Heading"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyLinePrefix("## ")}
-                >
-                  <Heading2 size={18} />
-                </button>
+                        {error && (
+                          <p className={styles.error} role="alert">
+                            {error}
+                          </p>
+                        )}
 
-                <button
-                  type="button"
-                  title="Bullet list"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyLinePrefix("- ")}
-                >
-                  <List size={18} />
-                </button>
+                        <div className={styles.actions}>
+                          <button
+                            type="button"
+                            className={styles.secondaryButton}
+                            onClick={cancelEditingAnswer}
+                            disabled={isUpdatingAnswer}
+                          >
+                            Cancel
+                          </button>
 
-                <button
-                  type="button"
-                  title="Numbered list"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyLinePrefix("1. ")}
-                >
-                  <ListOrdered size={18} />
-                </button>
+                          <button
+                            type="submit"
+                            className={styles.primaryButton}
+                            disabled={isUpdatingAnswer}
+                          >
+                            {isUpdatingAnswer ? "Saving..." : "Save Changes"}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div className={styles.markdown}>
+                          <ReactMarkdown>{answer.content}</ReactMarkdown>
+                        </div>
 
-                <button
-                  type="button"
-                  title="Quote"
-                  className={styles.toolbarButton}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyLinePrefix("> ")}
-                >
-                  <Quote size={18} />
-                </button>
-              </div>
+                        <small className={styles.byline}>
+                          {answer.author?.firstName} {answer.author?.lastName}
+                        </small>
 
-              <label className={styles.srOnly} htmlFor="answer-content">
-                Write your answer
-              </label>
+                        {canEditAnswer && (
+                          <div className={styles.answerActions}>
+                            <button
+                              type="button"
+                              className={styles.secondaryButton}
+                              onClick={() => startEditingAnswer(answer)}
+                            >
+                              Edit Answer
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </article>
+                );
+              })}
+            </section>
 
-              <textarea
-                ref={answerTextareaRef}
-                id="answer-content"
-                value={answerText}
-                onChange={(event) => setAnswerText(event.target.value)}
-                rows={8}
-                minLength={20}
-                required
-                placeholder="Write an answer that addresses the question..."
-              />
+            {/* ANSWER FORM */}
+            {isOwner ? (
+              <p className={styles.notice}>
+                You cannot answer your own question.
+              </p>
+            ) : (
+              <form onSubmit={postAnswer} className={styles.answerForm}>
+                <h3>Your answer</h3>
 
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={checkFit}
-                  disabled={isChecking || isSubmitting}
-                >
-                  {isChecking ? "Checking..." : "Check answer fit"}
-                </button>
+                <p>Share a clear, relevant response. Markdown is supported.</p>
 
-                <button
-                  type="submit"
-                  className={styles.primaryButton}
-                  disabled={isSubmitting || isChecking}
-                >
-                  {isSubmitting ? "Posting..." : "Post answer"}
-                </button>
-              </div>
+                {error && (
+                  <p className={styles.error} role="alert">
+                    {error}
+                  </p>
+                )}
 
-              {fitResult && (
-                <div
-                  className={`${styles.fitResult} ${
-                    styles[`fitResult--${fitResult.level}`] || ""
-                  }`}
-                >
-                  <strong>Answer fit: {fitResult.level}</strong>
+                {/* TEXT EDITOR TOOLBAR */}
+                <div className={styles.toolbar}>
+                  <button
+                    type="button"
+                    title="Bold"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyMarkdown("**", "**")}
+                  >
+                    <Bold size={18} />
+                  </button>
 
-                  <p>{fitResult.note}</p>
+                  <button
+                    type="button"
+                    title="Italic"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyMarkdown("*", "*")}
+                  >
+                    <Italic size={18} />
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Code"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyMarkdown("`", "`", "code")}
+                  >
+                    <Code2 size={18} />
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Heading"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyLinePrefix("## ")}
+                  >
+                    <Heading2 size={18} />
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Bullet list"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyLinePrefix("- ")}
+                  >
+                    <List size={18} />
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Numbered list"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyLinePrefix("1. ")}
+                  >
+                    <ListOrdered size={18} />
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Quote"
+                    className={styles.toolbarButton}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyLinePrefix("> ")}
+                  >
+                    <Quote size={18} />
+                  </button>
                 </div>
-              )}
-            </form>
-          )}
-        </main>
 
-        {/* RIGHT SIDE: RELATED QUESTIONS */}
-        <aside className={styles.relatedSidebar}>
-          <h3 className={styles.sidebarTitle}>Related Questions</h3>
+                <label className={styles.srOnly} htmlFor="answer-content">
+                  Write your answer
+                </label>
 
-          {isLoadingRelated ? (
-            <p>Loading related questions...</p>
-          ) : relatedQuestions.length > 0 ? (
-            relatedQuestions.map((item) => (
-              <div key={item.id} className={styles.relatedItem}>
-                <Link
-                  to={`/question/${item.questionHash}`}
-                  className={styles.relatedLink}
-                >
-                  {item.title}
-                </Link>
+                <textarea
+                  ref={answerTextareaRef}
+                  id="answer-content"
+                  value={answerText}
+                  onChange={(event) => setAnswerText(event.target.value)}
+                  rows={8}
+                  minLength={20}
+                  required
+                  placeholder="Write an answer that addresses the question..."
+                />
 
-                <small>{item.answerCount ?? 0} answers</small>
-              </div>
-            ))
-          ) : (
-            <p className={styles.empty}>No related questions found.</p>
-          )}
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={checkFit}
+                    disabled={isChecking || isSubmitting}
+                  >
+                    {isChecking ? "Checking..." : "Check answer fit"}
+                  </button>
 
-          <div className={styles.sidebarFooter}>
-            <strong>Explore more questions!</strong>
-            <p>Discover more answers from the community.</p>
+                  <button
+                    type="submit"
+                    className={styles.primaryButton}
+                    disabled={isSubmitting || isChecking}
+                  >
+                    {isSubmitting ? "Posting..." : "Post answer"}
+                  </button>
+                </div>
 
-            <Link to="/dashboard" className={styles.browseButton}>
-              Browse All Questions →
-            </Link>
-          </div>
-        </aside>
+                {fitResult && (
+                  <div
+                    className={`${styles.fitResult} ${
+                      styles[`fitResult--${fitResult.level}`] || ""
+                    }`}
+                  >
+                    <strong>Answer fit: {fitResult.level}</strong>
+
+                    <p>{fitResult.note}</p>
+                  </div>
+                )}
+              </form>
+            )}
+          </main>
+
+          {/* RIGHT SIDE: RELATED QUESTIONS */}
+          <aside className={styles.relatedSidebar}>
+            <h3 className={styles.sidebarTitle}>Related Questions</h3>
+
+            {isLoadingRelated ? (
+              <p>Loading related questions...</p>
+            ) : relatedQuestions.length > 0 ? (
+              relatedQuestions.map((item) => (
+                <div key={item.id} className={styles.relatedItem}>
+                  <Link
+                    to={`/question/${item.questionHash}`}
+                    className={styles.relatedLink}
+                  >
+                    {item.title}
+                  </Link>
+
+                  <small>{item.answerCount ?? 0} answers</small>
+                </div>
+              ))
+            ) : (
+              <p className={styles.empty}>No related questions found.</p>
+            )}
+
+            <div className={styles.sidebarFooter}>
+              <strong>Explore more questions!</strong>
+              <p>Discover more answers from the community.</p>
+
+              <Link to="/dashboard" className={styles.browseButton}>
+                Browse All Questions →
+              </Link>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { questionService } from "../../services/question/question.service";
 import styles from "./PostQuestion.module.css";
+import BackButton from "../../components/BackButton/BackButton";
 
 function getErrorMessage(error, fallback) {
   return (
@@ -112,124 +113,127 @@ export default function PostQuestion() {
       : [];
 
   return (
-    <section className={styles.pageWrapper}>
-      <div className={styles.card}>
-        <header className={styles.header}>
-          <h1 className={styles.title}>Ask a Question</h1>
-          <p className={styles.subtitle}>
-            Write a clear title and describe what you tried, what happened, and
-            what you expected.
-          </p>
-        </header>
+    <div className={styles.postQuestionPage}>
+      <BackButton fallback="/dashboard" />
+      <section className={styles.pageWrapper}>
+        <div className={styles.card}>
+          <header className={styles.header}>
+            <h1 className={styles.title}>Ask a Question</h1>
+            <p className={styles.subtitle}>
+              Write a clear title and describe what you tried, what happened,
+              and what you expected.
+            </p>
+          </header>
 
-        {statusError && (
-          <div role="alert" className={styles.alertError}>
-            {statusError}
-          </div>
-        )}
-
-        {successMessage && (
-          <div role="status" className={styles.alertSuccess}>
-            {successMessage}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className={styles.form} noValidate>
-          <div className={styles.fieldGroup}>
-            <div className={styles.labelRow}>
-              <label htmlFor="question-title" className={styles.label}>
-                Question Title
-              </label>
-              <span className={styles.counter}>
-                {title.trim().length}/{MIN_TITLE_LENGTH}+ chars
-              </span>
+          {statusError && (
+            <div role="alert" className={styles.alertError}>
+              {statusError}
             </div>
-            <input
-              id="question-title"
-              type="text"
-              className={styles.input}
-              placeholder="e.g., How do I handle async errors in Express middleware?"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              disabled={isBusy}
-            />
-            {errors.title && (
-              <span className={styles.fieldError}>{errors.title}</span>
-            )}
-          </div>
+          )}
 
-          <div className={styles.fieldGroup}>
-            <div className={styles.labelRow}>
-              <label htmlFor="question-content" className={styles.label}>
-                Question Details
-              </label>
-              <span className={styles.counter}>
-                {content.trim().length}/{MIN_CONTENT_LENGTH}+ chars
-              </span>
+          {successMessage && (
+            <div role="status" className={styles.alertSuccess}>
+              {successMessage}
             </div>
-            <textarea
-              id="question-content"
-              className={styles.textarea}
-              placeholder="Include context, relevant code or error messages, and what you have already tried..."
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              disabled={isBusy}
-            />
-            {errors.content && (
-              <span className={styles.fieldError}>{errors.content}</span>
-            )}
-          </div>
+          )}
 
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={handleGetAiFeedback}
-              disabled={isBusy}
-            >
-              {isCoaching ? "Getting AI Feedback..." : "Get AI Feedback"}
-            </button>
+          <form onSubmit={handleSubmit} className={styles.form} noValidate>
+            <div className={styles.fieldGroup}>
+              <div className={styles.labelRow}>
+                <label htmlFor="question-title" className={styles.label}>
+                  Question Title
+                </label>
+                <span className={styles.counter}>
+                  {title.trim().length}/{MIN_TITLE_LENGTH}+ chars
+                </span>
+              </div>
+              <input
+                id="question-title"
+                type="text"
+                className={styles.input}
+                placeholder="e.g., How do I handle async errors in Express middleware?"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                disabled={isBusy}
+              />
+              {errors.title && (
+                <span className={styles.fieldError}>{errors.title}</span>
+              )}
+            </div>
 
-            <button
-              type="submit"
-              className={styles.primaryBtn}
-              disabled={isBusy}
-            >
-              {isSubmitting ? "Posting Question..." : "Post Question"}
-            </button>
-          </div>
-        </form>
+            <div className={styles.fieldGroup}>
+              <div className={styles.labelRow}>
+                <label htmlFor="question-content" className={styles.label}>
+                  Question Details
+                </label>
+                <span className={styles.counter}>
+                  {content.trim().length}/{MIN_CONTENT_LENGTH}+ chars
+                </span>
+              </div>
+              <textarea
+                id="question-content"
+                className={styles.textarea}
+                placeholder="Include context, relevant code or error messages, and what you have already tried..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                disabled={isBusy}
+              />
+              {errors.content && (
+                <span className={styles.fieldError}>{errors.content}</span>
+              )}
+            </div>
 
-        {coachResult && (
-          <aside className={styles.coachBox} aria-label="AI Draft Coach">
-            <h2 className={styles.coachTitle}>AI Draft Coach Suggestions</h2>
-            {coachResult.summary && (
-              <p className={styles.coachText}>{coachResult.summary}</p>
-            )}
-            {coachResult.improvedTitle && (
-              <p className={styles.coachText}>
-                <strong>Suggested Title:</strong> {coachResult.improvedTitle}
-              </p>
-            )}
-            {feedbackItems.length > 0 && (
-              <ul className={styles.coachList}>
-                {feedbackItems.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            )}
-            {!coachResult.summary &&
-              !coachResult.improvedTitle &&
-              feedbackItems.length === 0 && (
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                onClick={handleGetAiFeedback}
+                disabled={isBusy}
+              >
+                {isCoaching ? "Getting AI Feedback..." : "Get AI Feedback"}
+              </button>
+
+              <button
+                type="submit"
+                className={styles.primaryBtn}
+                disabled={isBusy}
+              >
+                {isSubmitting ? "Posting Question..." : "Post Question"}
+              </button>
+            </div>
+          </form>
+
+          {coachResult && (
+            <aside className={styles.coachBox} aria-label="AI Draft Coach">
+              <h2 className={styles.coachTitle}>AI Draft Coach Suggestions</h2>
+              {coachResult.summary && (
+                <p className={styles.coachText}>{coachResult.summary}</p>
+              )}
+              {coachResult.improvedTitle && (
                 <p className={styles.coachText}>
-                  {typeof coachResult === "string"
-                    ? coachResult
-                    : JSON.stringify(coachResult, null, 2)}
+                  <strong>Suggested Title:</strong> {coachResult.improvedTitle}
                 </p>
               )}
-          </aside>
-        )}
-      </div>
-    </section>
+              {feedbackItems.length > 0 && (
+                <ul className={styles.coachList}>
+                  {feedbackItems.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              )}
+              {!coachResult.summary &&
+                !coachResult.improvedTitle &&
+                feedbackItems.length === 0 && (
+                  <p className={styles.coachText}>
+                    {typeof coachResult === "string"
+                      ? coachResult
+                      : JSON.stringify(coachResult, null, 2)}
+                  </p>
+                )}
+            </aside>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
