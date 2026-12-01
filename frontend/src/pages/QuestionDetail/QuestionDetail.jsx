@@ -1,5 +1,17 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+// added code for update answer
+import { useEffect, useState, useRef } from "react";
+import { useParams, Link } from "react-router-dom";
+import {
+  Bold,
+  Italic,
+  Link2,
+  Code2,
+  Heading2,
+  List,
+  ListOrdered,
+  Quote,
+} from "lucide-react";
+// end her
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service";
@@ -9,16 +21,34 @@ import styles from "./QuestionDetail.module.css";
 export default function QuestionDetail() {
   const { questionHash } = useParams();
   const { user } = useAuth();
+  // Question and answer states
   const [question, setQuestion] = useState(null);
   const [answers, setAnswers] = useState([]);
   const [answerText, setAnswerText] = useState("");
-  const [fitResult, setFitResult] = useState(null);
+
+  // Answer editing states
+  const [editingAnswerId, setEditingAnswerId] = useState(null);
+  const [editAnswerText, setEditAnswerText] = useState("");
+  const [isUpdatingAnswer, setIsUpdatingAnswer] = useState(false);
+
+  // Related questions states
+  const [relatedQuestions, setRelatedQuestions] = useState([]);
+  const [isLoadingRelated, setIsLoadingRelated] = useState(false);
+
+  // Other states
   const [loadedQuestionHash, setLoadedQuestionHash] = useState(null);
+  const [fitResult, setFitResult] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
+
+  // Text Editor
+  const answerTextareaRef = useRef(null);
   const [error, setError] = useState("");
   const isLoading = loadedQuestionHash !== questionHash;
 
+  // =====================================
+  // 1. FETCH SINGLE QUESTION AND ANSWERS
+  // =====================================
   useEffect(() => {
     // add: this code ensures that we only fetch the question when the questionHash changes, and it handles the case where questionHash is undefined or null.
     if (!questionHash) {
@@ -54,18 +84,134 @@ export default function QuestionDetail() {
     };
   }, [questionHash]);
 
+  // Fetch AI-powered related questions
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchRelatedQuestions = async () => {
+      try {
+        setIsLoadingRelated(true);
+
+        const response = await questionService.getSimilarQuestions(
+          questionHash,
+          5,
+        );
+
+        if (mounted) {
+          setRelatedQuestions(
+            Array.isArray(response.data) ? response.data : [],
+          );
+        }
+      } catch (error) {
+        console.error("Related questions error:", error);
+
+        if (mounted) {
+          setRelatedQuestions([]);
+        }
+      } finally {
+        if (mounted) {
+          setIsLoadingRelated(false);
+        }
+      }
+    };
+
+    fetchRelatedQuestions();
+
+    return () => {
+      mounted = false;
+    };
+  }, [questionHash]);
+  // =====================================
+  // 3. TEXT EDITOR FORMATTING
+  // =====================================
+  const applyMarkdown = (before, after = before, placeholder = "text") => {
+    const textarea = answerTextareaRef.current;
+
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    const selectedText = answerText.slice(start, end) || placeholder;
+
+    const newText =
+      answerText.slice(0, start) +
+      before +
+      selectedText +
+      after +
+      answerText.slice(end);
+
+    setAnswerText(newText);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+
+      const cursorStart = start + before.length;
+
+      textarea.setSelectionRange(
+        cursorStart,
+        cursorStart + selectedText.length,
+      );
+    });
+  };
+
+  const applyLinePrefix = (prefix) => {
+    const textarea = answerTextareaRef.current;
+
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    const lineStart = answerText.lastIndexOf("\n", start - 1) + 1;
+
+    const nextBreak = answerText.indexOf("\n", end);
+
+    const lineEnd = nextBreak === -1 ? answerText.length : nextBreak;
+
+    const selectedText = answerText.slice(lineStart, lineEnd);
+
+    const formattedText = selectedText
+      .split("\n")
+      .map((line, index) =>
+        prefix === "1. " ? `${index + 1}. ${line}` : `${prefix}${line}`,
+      )
+      .join("\n");
+
+    const newText =
+      answerText.slice(0, lineStart) +
+      formattedText +
+      answerText.slice(lineEnd);
+
+    setAnswerText(newText);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+
+      textarea.setSelectionRange(lineStart, lineStart + formattedText.length);
+    });
+  };
+
+  // =====================================
+  // 4. CHECK ANSWER FIT
+  // =====================================
+
   const checkFit = async () => {
     setError("");
+
     if (answerText.trim().length < 20) {
       setError("Answer text must be at least 20 characters.");
       return;
     }
+
     setIsChecking(true);
+
     try {
       const response = await questionService.assessAnswerFit(
         questionHash,
         answerText,
       );
+
       setFitResult(response.data);
     } catch (err) {
       setError(
@@ -78,17 +224,26 @@ export default function QuestionDetail() {
     }
   };
 
+  // =====================================
+  // 5. POST ANSWER
+  // =====================================
+
   const postAnswer = async (event) => {
     event.preventDefault();
     setError("");
+
     if (answerText.trim().length < 20) {
       setError("Answer text must be at least 20 characters.");
       return;
     }
+
     setIsSubmitting(true);
+
     try {
       const response = await answerService.postAnswer(question.id, answerText);
+
       setAnswers((current) => [response.data, ...current]);
+
       setAnswerText("");
       setFitResult(null);
     } catch (err) {
@@ -102,98 +257,368 @@ export default function QuestionDetail() {
     }
   };
 
-  if (isLoading) return <p className={styles.state}>Loading question...</p>;
-  if (error && !question)
+  // =====================================
+  // 6. EDIT ANSWER
+  // =====================================
+
+  const startEditingAnswer = (answer) => {
+    setEditingAnswerId(answer.id);
+    setEditAnswerText(answer.content);
+    setError("");
+  };
+
+  const cancelEditingAnswer = () => {
+    setEditingAnswerId(null);
+    setEditAnswerText("");
+    setError("");
+  };
+
+  const saveEditedAnswer = async (event, answerId) => {
+    event.preventDefault();
+    setError("");
+
+    if (editAnswerText.trim().length < 20) {
+      setError("Answer must be at least 20 characters.");
+      return;
+    }
+
+    setIsUpdatingAnswer(true);
+
+    try {
+      const response = await answerService.updateAnswer(
+        answerId,
+        editAnswerText,
+      );
+
+      setAnswers((current) =>
+        current.map((answer) =>
+          answer.id === answerId ? response.data : answer,
+        ),
+      );
+
+      setEditingAnswerId(null);
+      setEditAnswerText("");
+    } catch (err) {
+      setError(
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Unable to update your answer.",
+      );
+    } finally {
+      setIsUpdatingAnswer(false);
+    }
+  };
+
+  // =====================================
+  // 7. LOADING AND ERROR STATES
+  // =====================================
+
+  if (isLoading) {
+    return <p className={styles.state}>Loading question...</p>;
+  }
+
+  if (error && !question) {
     return (
       <p className={styles.error} role="alert">
         {error}
       </p>
     );
-  if (!question) return <p className={styles.state}>Question not found.</p>;
+  }
+
+  if (!question) {
+    return <p className={styles.state}>Question not found.</p>;
+  }
 
   const isOwner = Number(user?.id) === Number(question.author?.id);
 
+  // =====================================
+  // 8. MAIN PAGE UI
+  // =====================================
+
   return (
     <div className={styles.page}>
-      <article className={styles.question}>
-        <p className={styles.eyebrow}>Question</p>
-        <h2>{question.title}</h2>
-        <div className={styles.markdown}>
-          <ReactMarkdown>{question.content}</ReactMarkdown>
-        </div>
-        <small className={styles.byline}>
-          Asked by {question.author?.firstName} {question.author?.lastName}
-        </small>
-      </article>
-      <section className={styles.answers}>
-        <header className={styles.sectionHeader}>
-          <h3>Answers</h3>
-          <span>{answers.length}</span>
-        </header>
-        {answers.length === 0 && (
-          <p className={styles.empty}>No answers yet. Be the first to help.</p>
-        )}
-        {answers.map((answer) => (
-          <article key={answer.id} className={styles.answer}>
+      <div className={styles.detailLayout}>
+        {/* LEFT SIDE */}
+        <main className={styles.mainContent}>
+          {/* QUESTION DETAILS */}
+          <article className={styles.question}>
+            <p className={styles.eyebrow}>Question</p>
+
+            <h2>{question.title}</h2>
+
             <div className={styles.markdown}>
-              <ReactMarkdown>{answer.content}</ReactMarkdown>
+              <ReactMarkdown>{question.content}</ReactMarkdown>
             </div>
+
             <small className={styles.byline}>
-              {answer.author?.firstName} {answer.author?.lastName}
+              Asked by {question.author?.firstName} {question.author?.lastName}
             </small>
           </article>
-        ))}
-      </section>
-      {isOwner ? (
-        <p className={styles.notice}>You cannot answer your own question.</p>
-      ) : (
-        <form onSubmit={postAnswer} className={styles.answerForm}>
-          <h3>Your answer</h3>
-          <p>Share a clear, relevant response. Markdown is supported.</p>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
+
+          {/* ANSWERS */}
+          <section className={styles.answers}>
+            <header className={styles.sectionHeader}>
+              <h3>Answers</h3>
+              <span>{answers.length}</span>
+            </header>
+
+            {answers.length === 0 && (
+              <p className={styles.empty}>
+                No answers yet. Be the first to help.
+              </p>
+            )}
+
+            {answers.map((answer) => {
+              const canEditAnswer =
+                Number(user?.id) === Number(answer.author?.id);
+
+              return (
+                <article key={answer.id} className={styles.answer}>
+                  {editingAnswerId === answer.id ? (
+                    <form
+                      onSubmit={(event) => saveEditedAnswer(event, answer.id)}
+                      className={styles.editAnswerForm}
+                    >
+                      <label htmlFor={`edit-answer-${answer.id}`}>
+                        Edit your answer
+                      </label>
+
+                      <textarea
+                        id={`edit-answer-${answer.id}`}
+                        value={editAnswerText}
+                        onChange={(event) =>
+                          setEditAnswerText(event.target.value)
+                        }
+                        rows={6}
+                        minLength={20}
+                        required
+                      />
+
+                      {error && (
+                        <p className={styles.error} role="alert">
+                          {error}
+                        </p>
+                      )}
+
+                      <div className={styles.actions}>
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          onClick={cancelEditingAnswer}
+                          disabled={isUpdatingAnswer}
+                        >
+                          Cancel
+                        </button>
+
+                        <button
+                          type="submit"
+                          className={styles.primaryButton}
+                          disabled={isUpdatingAnswer}
+                        >
+                          {isUpdatingAnswer ? "Saving..." : "Save Changes"}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className={styles.markdown}>
+                        <ReactMarkdown>{answer.content}</ReactMarkdown>
+                      </div>
+
+                      <small className={styles.byline}>
+                        {answer.author?.firstName} {answer.author?.lastName}
+                      </small>
+
+                      {canEditAnswer && (
+                        <div className={styles.answerActions}>
+                          <button
+                            type="button"
+                            className={styles.secondaryButton}
+                            onClick={() => startEditingAnswer(answer)}
+                          >
+                            Edit Answer
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </section>
+
+          {/* ANSWER FORM */}
+          {isOwner ? (
+            <p className={styles.notice}>
+              You cannot answer your own question.
             </p>
+          ) : (
+            <form onSubmit={postAnswer} className={styles.answerForm}>
+              <h3>Your answer</h3>
+
+              <p>Share a clear, relevant response. Markdown is supported.</p>
+
+              {error && (
+                <p className={styles.error} role="alert">
+                  {error}
+                </p>
+              )}
+
+              {/* TEXT EDITOR TOOLBAR */}
+              <div className={styles.toolbar}>
+                <button
+                  type="button"
+                  title="Bold"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyMarkdown("**", "**")}
+                >
+                  <Bold size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  title="Italic"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyMarkdown("*", "*")}
+                >
+                  <Italic size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  title="Code"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyMarkdown("`", "`", "code")}
+                >
+                  <Code2 size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  title="Heading"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyLinePrefix("## ")}
+                >
+                  <Heading2 size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  title="Bullet list"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyLinePrefix("- ")}
+                >
+                  <List size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  title="Numbered list"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyLinePrefix("1. ")}
+                >
+                  <ListOrdered size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  title="Quote"
+                  className={styles.toolbarButton}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyLinePrefix("> ")}
+                >
+                  <Quote size={18} />
+                </button>
+              </div>
+
+              <label className={styles.srOnly} htmlFor="answer-content">
+                Write your answer
+              </label>
+
+              <textarea
+                ref={answerTextareaRef}
+                id="answer-content"
+                value={answerText}
+                onChange={(event) => setAnswerText(event.target.value)}
+                rows={8}
+                minLength={20}
+                required
+                placeholder="Write an answer that addresses the question..."
+              />
+
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={checkFit}
+                  disabled={isChecking || isSubmitting}
+                >
+                  {isChecking ? "Checking..." : "Check answer fit"}
+                </button>
+
+                <button
+                  type="submit"
+                  className={styles.primaryButton}
+                  disabled={isSubmitting || isChecking}
+                >
+                  {isSubmitting ? "Posting..." : "Post answer"}
+                </button>
+              </div>
+
+              {fitResult && (
+                <div
+                  className={`${styles.fitResult} ${
+                    styles[`fitResult--${fitResult.level}`] || ""
+                  }`}
+                >
+                  <strong>Answer fit: {fitResult.level}</strong>
+
+                  <p>{fitResult.note}</p>
+                </div>
+              )}
+            </form>
           )}
-          <label className={styles.srOnly} htmlFor="answer-content">
-            Write your answer
-          </label>
-          <textarea
-            id="answer-content"
-            value={answerText}
-            onChange={(event) => setAnswerText(event.target.value)}
-            rows={8}
-            minLength={20}
-            required
-            placeholder="Write an answer that addresses the question..."
-          />
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={checkFit}
-              disabled={isChecking || isSubmitting}
-            >
-              {isChecking ? "Checking..." : "Check answer fit"}
-            </button>
-            <button
-              type="submit"
-              className={styles.primaryButton}
-              disabled={isSubmitting || isChecking}
-            >
-              {isSubmitting ? "Posting..." : "Post answer"}
-            </button>
+        </main>
+
+        {/* RIGHT SIDE: RELATED QUESTIONS */}
+        <aside className={styles.relatedSidebar}>
+          <h3 className={styles.sidebarTitle}>Related Questions</h3>
+
+          {isLoadingRelated ? (
+            <p>Loading related questions...</p>
+          ) : relatedQuestions.length > 0 ? (
+            relatedQuestions.map((item) => (
+              <div key={item.id} className={styles.relatedItem}>
+                <Link
+                  to={`/question/${item.questionHash}`}
+                  className={styles.relatedLink}
+                >
+                  {item.title}
+                </Link>
+
+                <small>{item.answerCount ?? 0} answers</small>
+              </div>
+            ))
+          ) : (
+            <p className={styles.empty}>No related questions found.</p>
+          )}
+
+          <div className={styles.sidebarFooter}>
+            <strong>Explore more questions!</strong>
+            <p>Discover more answers from the community.</p>
+
+            <Link to="/dashboard" className={styles.browseButton}>
+              Browse All Questions →
+            </Link>
           </div>
-          {fitResult && (
-            <div
-              className={`${styles.fitResult} ${styles[`fitResult--${fitResult.level}`] || ""}`}
-            >
-              <strong>Answer fit: {fitResult.level}</strong>
-              <p>{fitResult.note}</p>
-            </div>
-          )}
-        </form>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }
