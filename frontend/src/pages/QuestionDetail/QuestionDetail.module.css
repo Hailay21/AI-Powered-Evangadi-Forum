@@ -261,3 +261,202 @@
   justify-content: flex-end;
   margin-top: 1rem;
 }
+
+/* ==================================
+   TWO COLUMN QUESTION DETAIL LAYOUT
+================================== */
+
+.detailLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+.mainContent {
+  min-width: 0;
+}
+
+/* ==================================
+   RELATED QUESTIONS SIDEBAR
+================================== */
+
+.relatedSidebar {
+  position: sticky;
+  top: 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 20px;
+  min-width: 0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.sidebarTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: #172554;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #fe7609;
+  margin-bottom: 10px;
+}
+
+.relatedItem {
+  padding: 15px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.relatedLink {
+  display: block;
+  color: #fe7609;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.relatedLink:hover {
+  color: #d95e00;
+  text-decoration: underline;
+}
+
+.relatedItem small {
+  display: block;
+  color: #64748b;
+  margin-top: 8px;
+}
+
+.sidebarFooter {
+  margin-top: 20px;
+  padding: 16px;
+  background: #fff4e9;
+  border: 1px solid #ffdfc2;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.sidebarFooter strong {
+  color: #172554;
+}
+
+.sidebarFooter p {
+  color: #64748b;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+/* ==================================
+   ANSWER TEXT EDITOR TOOLBAR
+================================== */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  background: #fff7f0;
+  border: 1px solid #ffdfc2;
+  border-radius: 9px 9px 0 0;
+}
+
+.toolbarButton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.toolbarButton:hover {
+  color: #fe7609;
+  background: #ffffff;
+  border-color: #fe7609;
+}
+
+.answerForm textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e5e7eb;
+  border-radius: 0 0 9px 9px;
+  padding: 15px;
+  resize: vertical;
+  font-size: 15px;
+  line-height: 1.6;
+  outline: none;
+}
+
+.answerForm textarea:focus {
+  border-color: #fe7609;
+  box-shadow: 0 0 0 3px rgba(254, 118, 9, 0.12);
+}
+
+/* ==================================
+   PRIMARY BUTTON
+================================== */
+
+.primaryButton {
+  background: #fe7609;
+  color: #ffffff;
+  border: 1px solid #fe7609;
+  border-radius: 8px;
+  padding: 11px 20px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: #e96500;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==================================
+   RESPONSIVE LAYOUT
+================================== */
+
+@media (max-width: 1000px) {
+  .detailLayout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .detailLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .relatedSidebar {
+    position: static;
+    width: auto;
+  }
+}
+
+.browseButton {
+  display: block;
+  margin-top: 15px;
+  padding: 12px;
+  background: #fe7609;
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.browseButton:hover {
+  background: #e96500;
+}
