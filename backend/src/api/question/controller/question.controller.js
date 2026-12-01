@@ -5,6 +5,7 @@ import {
   getSingleQuestionService,
   searchQuestionsSemanticService,
   getSimilarQuestionsService,
+  updateQuestionService,
 } from "../services/question.service.js";
 import {
   generateQuestionDraftCoachService,
@@ -162,3 +163,26 @@ export const assessAnswerAgainstQuestionController = async (req, res, next) => {
   }
 };
 // T-18 end here
+// added code
+// PUT /api/questions/:questionHash
+export const updateQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+    const { title, content } = req.body;
+
+    const result = await updateQuestionService({
+      questionHash,
+      userId: req.user?.id,
+      title,
+      content,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Question updated successfully.",
+      data: result.question,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
