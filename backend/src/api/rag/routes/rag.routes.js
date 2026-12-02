@@ -1,9 +1,29 @@
 import express from "express";
 import { authenticateUser } from "../../../middleware/authentication.js";
 import { documentIdParamValidation } from "../validations/rag.validation.js";
-import { deleteDocumentController } from "../controller/rag.controller.js";
+import {
+  createDocumentController,
+  deleteDocumentController,
+} from "../controller/rag.controller.js";
+import {
+  uploadSinglePdf,
+  createDocumentMulterErrorHandler,
+} from "../config/rag.upload.config.js";
 
 const router = express.Router();
+
+/**
+ * @route POST /api/rag/documents
+ * @desc Upload a PDF, extract its text, chunk it and store Gemini embeddings
+ * @access Private
+ */
+router.post(
+  "/documents",
+  authenticateUser, // authenticate first so anonymous requests never write files
+  uploadSinglePdf,
+  createDocumentMulterErrorHandler,
+  createDocumentController,
+);
 
 /**
  * @route DELETE /api/rag/documents/:documentId
