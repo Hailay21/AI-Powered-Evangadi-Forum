@@ -1,5 +1,41 @@
 import { StatusCodes } from "http-status-codes";
-import { deleteDocumentService } from "../service/rag.service.js";
+import { BadRequestError } from "../../../utils/errors/index.js";
+import {
+  createDocumentFromUploadService,
+  deleteDocumentService,
+} from "../service/rag.service.js";
+
+/**
+ * POST /api/rag/documents
+ * Accepts a PDF (multipart field "file"), then parses, chunks and embeds it.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ */
+export const createDocumentController = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      throw new BadRequestError('A PDF file is required in the form field "file"');
+    }
+
+    const document = await createDocumentFromUploadService({
+      file: req.file,
+      userId: req.user.id,
+    });
+
+    res.status(StatusCodes.CREATED).json({
+      success: true,
+      message:
+        document.status === "ready"
+          ? "Document uploaded and processed."
+          : "Document uploaded, but processing failed.",
+      data: document,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 /**
  * DELETE /api/rag/documents/:documentId
