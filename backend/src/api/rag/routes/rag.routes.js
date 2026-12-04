@@ -7,6 +7,7 @@ import {
 import {
   createDocumentController,
   deleteDocumentController,
+  getDocumentMetaController,
   queryDocumentController,
 } from "../controller/rag.controller.js";
 import {
@@ -27,6 +28,18 @@ router.post(
   uploadSinglePdf,
   createDocumentMulterErrorHandler,
   createDocumentController,
+);
+
+/**
+ * @route GET /api/rag/documents/:documentId
+ * @desc Get processing status and metadata for one of your documents
+ * @access Private
+ */
+router.get(
+  "/documents/:documentId",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentMetaController,
 );
 
 /**

@@ -3,6 +3,7 @@ import { BadRequestError } from "../../../utils/errors/index.js";
 import {
   createDocumentFromUploadService,
   deleteDocumentService,
+  getDocumentMetaService,
   queryDocumentService,
 } from "../service/rag.service.js";
 
@@ -34,6 +35,31 @@ export const createDocumentController = async (req, res, next) => {
           ? "Document uploaded and processed."
           : "Document uploaded, but processing failed.",
       data: document,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/rag/documents/:documentId
+ * Returns processing status and metadata for the authenticated user's document.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ */
+export const getDocumentMetaController = async (req, res, next) => {
+  try {
+    const data = await getDocumentMetaService({
+      documentId: req.params.documentId,
+      userId: req.user?.id,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Document fetched successfully.",
+      data,
     });
   } catch (error) {
     next(error);
