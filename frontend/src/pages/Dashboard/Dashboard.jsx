@@ -6,8 +6,6 @@ import { questionService } from "../../services/question/question.service.js";
 import { isAuthoredByUser, timeAgo } from "../../lib/utils";
 import pageStates from "../../styles/pageStates.module.css";
 import styles from "./Dashboard.module.css";
-import BackButton from "../../components/BackButton/BackButton";
-
 const SHORTCUTS = [
   {
     title: "New question",

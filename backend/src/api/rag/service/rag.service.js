@@ -2,10 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 import { PDFParse } from "pdf-parse";
 import { db, safeExecute } from "../../../../db/config.js";
-import {
-  BadRequestError,
-  NotFoundError,
-} from "../../../utils/errors/index.js";
+import { BadRequestError, NotFoundError } from "../../../utils/errors/index.js";
 import { generateQuestionEmbedding } from "../../question/services/vector.service.js";
 import { getRagUploadRoot } from "../config/rag.upload.config.js";
 
@@ -18,6 +15,8 @@ const intEnv = (name, fallback) => {
   const value = Number(process.env[name]);
   return Number.isInteger(value) && value > 0 ? value : fallback;
 };
+
+const RAG_SEARCH_DEFAULT_K = intEnv("RAG_SEARCH_DEFAULT_K", 5);
 
 /**
  * Resolves a stored relative path to an absolute path on disk.
@@ -82,7 +81,10 @@ const normalizeText = (value) => value.replace(/\s+/g, " ").trim();
  */
 export const buildChunks = (pages) => {
   const chunkSize = intEnv("RAG_CHUNK_CHARS", 900);
-  const overlap = Math.min(intEnv("RAG_CHUNK_OVERLAP", 120), Math.floor(chunkSize / 2));
+  const overlap = Math.min(
+    intEnv("RAG_CHUNK_OVERLAP", 120),
+    Math.floor(chunkSize / 2),
+  );
 
   // Join all pages into one string while remembering where each page starts/ends.
   let fullText = "";
@@ -172,7 +174,11 @@ const storeChunksAndVectors = async (documentId, chunks, embeddings) => {
       await connection.execute(
         `INSERT INTO document_chunk_vectors (chunk_id, source_text, embedding, status)
          VALUES (?, ?, ?, 'ready')`,
-        [chunkResult.insertId, chunk.content, JSON.stringify(embeddings[index])],
+        [
+          chunkResult.insertId,
+          chunk.content,
+          JSON.stringify(embeddings[index]),
+        ],
       );
     }
 
@@ -273,20 +279,33 @@ export const createDocumentFromUploadService = async ({ file, userId }) => {
   const insertResult = await safeExecute(
     `INSERT INTO documents (user_id, title, mime_type, storage_path, byte_size, status)
      VALUES (?, ?, ?, ?, ?, 'processing')`,
-    [userId, file.originalname.slice(0, 512), file.mimetype, storagePath, file.size],
+    [
+      userId,
+      file.originalname.slice(0, 512),
+      file.mimetype,
+      storagePath,
+      file.size,
+    ],
   );
   const documentId = insertResult.insertId;
 
   try {
     await processDocument({ documentId, absolutePath });
-    await safeExecute("UPDATE documents SET status = 'ready' WHERE document_id = ?", [
-      documentId,
-    ]);
+    await safeExecute(
+      "UPDATE documents SET status = 'ready' WHERE document_id = ?",
+      [documentId],
+    );
   } catch (error) {
     console.error(`RAG processing failed for document ${documentId}:`, error);
     await safeExecute(
       "UPDATE documents SET status = 'failed', error_message = ? WHERE document_id = ?",
-      [String(error?.message || "Processing failed").slice(0, MAX_ERROR_MESSAGE_LENGTH), documentId],
+      [
+        String(error?.message || "Processing failed").slice(
+          0,
+          MAX_ERROR_MESSAGE_LENGTH,
+        ),
+        documentId,
+      ],
     );
   }
 
@@ -334,3 +353,60 @@ export const deleteDocumentService = async ({ documentId, userId }) => {
 
   return { id: document.id };
 };
+
+// -----------------------------------------------------------------------------
+// Grounded AI query
+// -----------------------------------------------------------------------------
+
+// Number of top chunks given to Gemini as context (same default as /search).
+export const RAG_QUERY_CONTEXT_K = RAG_SEARCH_DEFAULT_K;
+
+export const RAG_NOT_FOUND_ANSWER =
+  "I could not find information about this in the document.";
+
+/**
+ * POST /api/rag/documents/:documentId/query
+ *
+ * 1. Semantic search (reuses searchInDocumentService: ownership, ready
+ *    status, RETRIEVAL_QUERY embedding, this document's vectors only).
+ * 2. No relevant chunk → fixed "not found" answer, Gemini is not asked.
+ * 3. Otherwise Gemini answers from the retrieved excerpts only.
+ *
+ * @param {number|string} userId
+ * @param {number|string} documentId
+ * @param {{ query: string }} options
+ * @returns {Promise<{ answer: string, citations: Array<{ ref, chunk_index, chunk_id, page_start, page_end }>, chunks_used: number[] }>}
+ */
+export async function queryDocumentService(userId, documentId, { query }) {
+  const { query: question, results } = await searchInDocumentService(
+    userId,
+    documentId,
+    {
+      query,
+      k: RAG_QUERY_CONTEXT_K,
+      purpose: "querying",
+    },
+  );
+
+  if (results.length === 0) {
+    return { answer: RAG_NOT_FOUND_ANSWER, citations: [], chunks_used: [] };
+  }
+
+  // results are best match first; excerpt [n] in the prompt is results[n - 1].
+  const { answer, refs } = await answerFromRagChunksService(question, results);
+
+  return {
+    answer,
+    citations: refs.map((ref) => {
+      const source = results[ref - 1];
+      return {
+        ref,
+        chunk_index: source.chunk_index,
+        chunk_id: source.chunk_id,
+        page_start: source.page_start,
+        page_end: source.page_end,
+      };
+    }),
+    chunks_used: results.map((result) => result.chunk_id),
+  };
+}
