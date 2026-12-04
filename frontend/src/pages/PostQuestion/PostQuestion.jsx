@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { questionService } from "../../services/question/question.service";
 import styles from "./PostQuestion.module.css";
-import BackButton from "../../components/BackButton/BackButton";
 
 function getErrorMessage(error, fallback) {
   return (
@@ -114,7 +113,6 @@ export default function PostQuestion() {
 
   return (
     <div className={styles.postQuestionPage}>
-      <BackButton fallback="/dashboard" />
       <section className={styles.pageWrapper}>
         <div className={styles.card}>
           <header className={styles.header}>
