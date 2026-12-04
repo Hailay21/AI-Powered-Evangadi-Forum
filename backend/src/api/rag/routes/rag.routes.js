@@ -1,9 +1,13 @@
 import express from "express";
 import { authenticateUser } from "../../../middleware/authentication.js";
-import { documentIdParamValidation } from "../validations/rag.validation.js";
+import {
+  documentIdParamValidation,
+  queryDocumentBodyValidation,
+} from "../validations/rag.validation.js";
 import {
   createDocumentController,
   deleteDocumentController,
+  queryDocumentController,
 } from "../controller/rag.controller.js";
 import {
   uploadSinglePdf,
@@ -37,4 +41,13 @@ router.delete(
   deleteDocumentController,
 );
 
+/**
+ * @route POST /api/rag/documents/:documentId/query
+ */
+router.post(
+  "/documents/:documentId/query",
+  authenticateUser,
+  queryDocumentBodyValidation,
+  queryDocumentController,
+);
 export default router;
