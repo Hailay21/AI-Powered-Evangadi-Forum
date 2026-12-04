@@ -17,7 +17,6 @@ import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service";
 import { answerService } from "../../services/answer/answer.service";
 import styles from "./QuestionDetail.module.css";
-import BackButton from "../../components/BackButton/BackButton";
 
 export default function QuestionDetail() {
   const { questionHash } = useParams();
@@ -338,7 +337,6 @@ export default function QuestionDetail() {
 
   return (
     <div className={styles.questionPage}>
-      <BackButton fallback="/dashboard" />
       <div className={styles.page}>
         <div className={styles.detailLayout}>
           {/* LEFT SIDE */}
@@ -600,10 +598,10 @@ export default function QuestionDetail() {
               relatedQuestions.map((item) => (
                 <div key={item.id} className={styles.relatedItem}>
                   <Link
-                    to={`/question/${item.questionHash}`}
-                    className={styles.relatedLink}
+                    to={`/question/${question.question_hash}`}
+                    state={{ from: location.pathname }}
                   >
-                    {item.title}
+                    {question.title}
                   </Link>
 
                   <small>{item.answerCount ?? 0} answers</small>
