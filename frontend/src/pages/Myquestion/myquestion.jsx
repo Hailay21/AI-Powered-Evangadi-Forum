@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { questionService } from "../../services/question/question.service";
 import styles from "./MyQuestions.module.css";
-import BackButton from "../../components/BackButton/BackButton";
 export default function MyQuestions() {
   const [questions, setQuestions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,10 +38,6 @@ export default function MyQuestions() {
 
   return (
     <div className={styles.myQuestionsPage}>
-      {/* Back Button */}
-      <div className={styles.backButtonWrapper}>
-        <BackButton fallback="/dashboard" />
-      </div>
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
