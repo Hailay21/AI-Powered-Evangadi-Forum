@@ -3,6 +3,7 @@ import { BadRequestError } from "../../../utils/errors/index.js";
 import {
   createDocumentFromUploadService,
   deleteDocumentService,
+  queryDocumentService,
 } from "../service/rag.service.js";
 
 /**
@@ -16,7 +17,9 @@ import {
 export const createDocumentController = async (req, res, next) => {
   try {
     if (!req.file) {
-      throw new BadRequestError('A PDF file is required in the form field "file"');
+      throw new BadRequestError(
+        'A PDF file is required in the form field "file"',
+      );
     }
 
     const document = await createDocumentFromUploadService({
@@ -55,6 +58,27 @@ export const deleteDocumentController = async (req, res, next) => {
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Document deleted successfully.",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/rag/documents/:documentId/query { "query": "..." } (Task 3):
+ * an answer grounded in the owner's document, with citations.
+ */
+export const queryDocumentController = async (req, res, next) => {
+  try {
+    const data = await queryDocumentService(
+      req.user.id,
+      req.params.documentId,
+      { query: String(req.body.query).trim() },
+    );
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Answer and citations",
       data,
     });
   } catch (error) {
