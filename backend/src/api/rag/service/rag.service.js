@@ -313,6 +313,37 @@ export const createDocumentFromUploadService = async ({ file, userId }) => {
 };
 
 // ---------------------------------------------------------------------------
+// T-24: Get document metadata
+// ---------------------------------------------------------------------------
+
+/**
+ * T-24: Returns processing status and metadata for one of the user's documents.
+ * A document that does not exist and one owned by someone else both return 404,
+ * so document ids are not leaked.
+ *
+ * @param {{ documentId: number, userId: number }} params
+ * @returns {Promise<object>} The document record
+ * @throws {NotFoundError}
+ */
+export const getDocumentMetaService = async ({ documentId, userId }) => {
+  const rows = await safeExecute(
+    `SELECT document_id, title, mime_type, byte_size, status, error_message,
+            created_at, updated_at, user_id, storage_path
+     FROM documents
+     WHERE document_id = ? AND user_id = ?
+     LIMIT 1`,
+    [documentId, userId],
+  );
+
+  if (rows.length === 0) {
+    throw new NotFoundError("Document not found");
+  }
+
+  // BIGINT columns come back as strings from mysql2.
+  return { ...rows[0], byte_size: Number(rows[0].byte_size) };
+};
+
+// ---------------------------------------------------------------------------
 // T-24: Delete a document
 // ---------------------------------------------------------------------------
 
