@@ -14,6 +14,7 @@ import Landing from "./pages/Landing/Landing";
 import MyQuestions from "./pages/MyQuestion/myQuestion";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
+import RagDocuments from "./pages/RagDocuments/RagDocuments";
 
 function App() {
   return (
@@ -55,6 +56,15 @@ function App() {
               element={
                 <ProtectedRoute>
                   <QuestionDetail />
+                </ProtectedRoute>
+              }
+            />
+            {/*T-24*/}
+            <Route
+              path="/rag-documents"
+              element={
+                <ProtectedRoute>
+                  <RagDocuments />
                 </ProtectedRoute>
               }
             />
