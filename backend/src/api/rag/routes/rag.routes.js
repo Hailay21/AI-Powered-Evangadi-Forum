@@ -7,6 +7,7 @@ import {
 import {
   createDocumentController,
   deleteDocumentController,
+  getDocumentFileController,
   getDocumentMetaController,
   queryDocumentController,
 } from "../controller/rag.controller.js";
@@ -43,6 +44,18 @@ router.get(
 );
 
 /**
+ * @route GET /api/rag/documents/:documentId/file
+ * @desc Stream the owned PDF file (Content-Type: application/pdf)
+ * @access Private
+ */
+router.get(
+  "/documents/:documentId/file",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentFileController,
+);
+
+/**
  * @route DELETE /api/rag/documents/:documentId
  * @desc Delete a PDF from disk and cascade-delete its chunks and vectors
  * @access Private
@@ -63,13 +76,5 @@ router.post(
   queryDocumentBodyValidation,
   queryDocumentController,
 );
-export default router;
-import { getDocumentMetaController } from "../controller/rag.controller.js";
 
-import { documentIdParamValidation } from "../validations/rag.validation.js";
-router.get(
-  "/documents/:documentId",
-  authenticateUser,
-  documentIdParamValidation,
-  getDocumentMetaController,
-);
+export default router;
