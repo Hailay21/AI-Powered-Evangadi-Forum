@@ -3,6 +3,7 @@ import { BadRequestError } from "../../../utils/errors/index.js";
 import {
   createDocumentFromUploadService,
   deleteDocumentService,
+  getDocumentFilePathService,
   getDocumentMetaService,
   queryDocumentService,
 } from "../service/rag.service.js";
@@ -28,12 +29,17 @@ export const createDocumentController = async (req, res, next) => {
       userId: req.user.id,
     });
 
+    if (!document || typeof document !== "object") {
+      throw new Error("Document upload did not return a record");
+    }
+
+    const isReady = document.status === "ready";
+
     res.status(StatusCodes.CREATED).json({
       success: true,
-      message:
-        document.status === "ready"
-          ? "Document uploaded and processed."
-          : "Document uploaded, but processing failed.",
+      message: isReady
+        ? "Document uploaded and processed."
+        : "Document uploaded, but processing failed.",
       data: document,
     });
   } catch (error) {
@@ -61,6 +67,40 @@ export const getDocumentMetaController = async (req, res, next) => {
       message: "Document fetched successfully.",
       data,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/rag/documents/:documentId/file
+ * Streams the authenticated user's PDF with Content-Type application/pdf.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ */
+export const getDocumentFileController = async (req, res, next) => {
+  try {
+    const { absolutePath, title } = await getDocumentFilePathService({
+      documentId: req.params.documentId,
+      userId: req.user?.id,
+    });
+
+    const safeName = String(title || "document.pdf").replace(/["\r\n]/g, "");
+
+    res.sendFile(
+      absolutePath,
+      {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `inline; filename="${safeName}"`,
+        },
+      },
+      (error) => {
+        if (error) next(error);
+      },
+    );
   } catch (error) {
     next(error);
   }
@@ -105,23 +145,6 @@ export const queryDocumentController = async (req, res, next) => {
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Answer and citations",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-// T-24: Get RAG Document Metadata
-export const getDocumentMetaController = async (req, res, next) => {
-  try {
-    const data = await getDocumentMetaService({
-      documentId: req.params.documentId,
-      userId: req.user?.id,
-    });
-
-    res.status(StatusCodes.OK).json({
-      success: true,
-      message: "Document fetched successfully.",
       data,
     });
   } catch (error) {

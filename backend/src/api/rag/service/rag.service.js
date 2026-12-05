@@ -51,7 +51,8 @@ const removeFileQuietly = async (absolutePath) => {
  */
 export const assertOwnedDocument = async (documentId, userId) => {
   const rows = await safeExecute(
-    `SELECT document_id AS id, user_id AS userId, storage_path AS storagePath
+    `SELECT document_id AS id, user_id AS userId, storage_path AS storagePath,
+            title
      FROM documents
      WHERE document_id = ? AND user_id = ?
      LIMIT 1`,
@@ -225,7 +226,12 @@ const getDocumentRecord = async (documentId) => {
      WHERE document_id = ?`,
     [documentId],
   );
-  // BIGINT columns come back as strings from mysql2.
+
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new NotFoundError("Document not found");
+  }
+
+  // BIGINT columns (byte_size, and sometimes ids) come back as strings from mysql2.
   return { ...rows[0], byte_size: Number(rows[0].byte_size) };
 };
 
@@ -256,10 +262,11 @@ export const createDocumentFromUploadService = async ({ file, userId }) => {
     }
 
     const maxPdfsPerUser = intEnv("RAG_MAX_PDFS_PER_USER", 20);
-    const [{ total }] = await safeExecute(
+    const countRows = await safeExecute(
       "SELECT COUNT(*) AS total FROM documents WHERE user_id = ?",
       [userId],
     );
+    const total = Number(countRows[0]?.total ?? 0);
     if (total >= maxPdfsPerUser) {
       throw new BadRequestError(
         `Document limit reached (${maxPdfsPerUser}). Delete a document before uploading another.`,
@@ -287,7 +294,11 @@ export const createDocumentFromUploadService = async ({ file, userId }) => {
       file.size,
     ],
   );
-  const documentId = insertResult.insertId;
+  // mysql2 may return insertId as a number or a BigInt depending on config.
+  const documentId = Number(insertResult.insertId);
+  if (!Number.isInteger(documentId) || documentId < 1) {
+    throw new Error("Failed to create document record");
+  }
 
   try {
     await processDocument({ documentId, absolutePath });
@@ -385,6 +396,35 @@ export const deleteDocumentService = async ({ documentId, userId }) => {
   return { id: document.id };
 };
 
+// ---------------------------------------------------------------------------
+// T-24: Stream document PDF file
+// ---------------------------------------------------------------------------
+
+/**
+ * T-24: Resolves the absolute path of a user's PDF for streaming.
+ * Uses assertOwnedDocument for ownership, then checks the file exists on disk.
+ *
+ * @param {{ documentId: number, userId: number }} params
+ * @returns {Promise<{ absolutePath: string, title: string }>}
+ * @throws {NotFoundError}
+ */
+export const getDocumentFilePathService = async ({ documentId, userId }) => {
+  const document = await assertOwnedDocument(documentId, userId);
+  const absolutePath = resolveStoragePath(document.storagePath);
+
+  if (!absolutePath) {
+    throw new NotFoundError("Document file not found");
+  }
+
+  try {
+    await fs.access(absolutePath);
+  } catch {
+    throw new NotFoundError("Document file not found");
+  }
+
+  return { absolutePath, title: document.title };
+};
+
 // -----------------------------------------------------------------------------
 // Grounded AI query
 // -----------------------------------------------------------------------------
@@ -441,43 +481,3 @@ export async function queryDocumentService(userId, documentId, { query }) {
     chunks_used: results.map((result) => result.chunk_id),
   };
 }
-// T-24 metadata section starts here. The following service is used by the frontend to fetch document metadata for display in the UI. It is also used by the query service to verify ownership and status of a document before performing a query.
-
-/**
- * T-24: Get RAG Document Metadata
- *
- * Fetch document metadata belonging to the authenticated user.
- */
-export const getDocumentMetaService = async ({
-  documentId,
-  userId,
-}) => {
-  const rows = await safeExecute(
-    `SELECT
-        document_id,
-        title,
-        mime_type,
-        byte_size,
-        status,
-        error_message,
-        created_at,
-        updated_at,
-        user_id,
-        storage_path
-     FROM documents
-     WHERE document_id = ?
-       AND user_id = ?
-     LIMIT 1`,
-    [documentId, userId],
-  );
-
-  if (rows.length === 0) {
-    throw new NotFoundError("Document not found");
-  }
-
-  return {
-    ...rows[0],
-    byte_size: Number(rows[0].byte_size),
-  };
-};
-// T-24 Metadata section ends here.
