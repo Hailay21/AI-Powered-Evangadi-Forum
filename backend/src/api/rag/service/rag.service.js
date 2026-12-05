@@ -441,3 +441,43 @@ export async function queryDocumentService(userId, documentId, { query }) {
     chunks_used: results.map((result) => result.chunk_id),
   };
 }
+// T-24 metadata section starts here. The following service is used by the frontend to fetch document metadata for display in the UI. It is also used by the query service to verify ownership and status of a document before performing a query.
+
+/**
+ * T-24: Get RAG Document Metadata
+ *
+ * Fetch document metadata belonging to the authenticated user.
+ */
+export const getDocumentMetaService = async ({
+  documentId,
+  userId,
+}) => {
+  const rows = await safeExecute(
+    `SELECT
+        document_id,
+        title,
+        mime_type,
+        byte_size,
+        status,
+        error_message,
+        created_at,
+        updated_at,
+        user_id,
+        storage_path
+     FROM documents
+     WHERE document_id = ?
+       AND user_id = ?
+     LIMIT 1`,
+    [documentId, userId],
+  );
+
+  if (rows.length === 0) {
+    throw new NotFoundError("Document not found");
+  }
+
+  return {
+    ...rows[0],
+    byte_size: Number(rows[0].byte_size),
+  };
+};
+// T-24 Metadata section ends here.

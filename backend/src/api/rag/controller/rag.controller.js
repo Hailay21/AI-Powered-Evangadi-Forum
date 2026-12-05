@@ -111,3 +111,20 @@ export const queryDocumentController = async (req, res, next) => {
     next(error);
   }
 };
+// T-24: Get RAG Document Metadata
+export const getDocumentMetaController = async (req, res, next) => {
+  try {
+    const data = await getDocumentMetaService({
+      documentId: req.params.documentId,
+      userId: req.user?.id,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Document fetched successfully.",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
