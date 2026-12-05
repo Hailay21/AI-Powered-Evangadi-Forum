@@ -64,3 +64,12 @@ router.post(
   queryDocumentController,
 );
 export default router;
+import { getDocumentMetaController } from "../controller/rag.controller.js";
+
+import { documentIdParamValidation } from "../validations/rag.validation.js";
+router.get(
+  "/documents/:documentId",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentMetaController,
+);
