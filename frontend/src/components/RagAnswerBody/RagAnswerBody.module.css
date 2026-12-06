@@ -154,3 +154,15 @@
   white-space: pre;
   background: transparent !important;
 }
+
+.citations {
+  margin: var(--spacing-md) 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.citations li {
+  margin-bottom: 0.2rem;
+}
