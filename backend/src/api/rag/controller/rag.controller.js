@@ -5,6 +5,7 @@ import {
   deleteDocumentService,
   getDocumentFilePathService,
   getDocumentMetaService,
+  searchInDocumentService,
   queryDocumentService,
 } from "../service/rag.service.js";
 
@@ -16,6 +17,8 @@ import {
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
  */
+
+//T-23
 export const createDocumentController = async (req, res, next) => {
   try {
     if (!req.file) {
@@ -41,6 +44,24 @@ export const createDocumentController = async (req, res, next) => {
         ? "Document uploaded and processed."
         : "Document uploaded, but processing failed.",
       data: document,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const searchInDocumentController = async (req, res, next) => {
+  try {
+    const data = await searchInDocumentService({
+      documentId: req.params.documentId,
+      userId: req.user.id,
+      query: req.query.query,
+      k: req.query.k,
+    });
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Ranked chunk excerpts.",
+      data,
     });
   } catch (error) {
     next(error);
