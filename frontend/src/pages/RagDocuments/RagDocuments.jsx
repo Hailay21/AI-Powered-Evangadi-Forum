@@ -56,8 +56,8 @@ export default function RagDocuments() {
   );
 
   const refreshDocuments = useCallback(async () => {
-    const response = await ragService.listDocuments();
-    const nextDocuments = response.data || [];
+    // ragService.listDocuments() already unwraps { success, data }.
+    const nextDocuments = await ragService.listDocuments();
     setDocuments(nextDocuments);
     setActiveId(currentId => {
       if (nextDocuments.some(document => String(documentIdOf(document)) === String(currentId))) {
@@ -71,9 +71,8 @@ export default function RagDocuments() {
     let mounted = true;
     ragService
       .listDocuments()
-      .then(response => {
+      .then(nextDocuments => {
         if (!mounted) return;
-        const nextDocuments = response.data || [];
         setDocuments(nextDocuments);
         setActiveId(nextDocuments.length ? documentIdOf(nextDocuments[0]) : null);
       })
@@ -139,8 +138,7 @@ export default function RagDocuments() {
 
     setIsUploading(true);
     try {
-      const response = await ragService.uploadPdf(file);
-      const newDocument = response.data;
+      const newDocument = await ragService.uploadPdf(file);
       setDocuments(current => [
         newDocument,
         ...current.filter(document => String(documentIdOf(document)) !== String(documentIdOf(newDocument))),
@@ -195,8 +193,8 @@ export default function RagDocuments() {
       setIsAsking(true);
       setAnswer(null);
       try {
-        const response = await ragService.queryDocument(documentIdOf(activeDocument), query.trim());
-        setAnswer(response.data);
+        const data = await ragService.queryDocument(documentIdOf(activeDocument), query.trim());
+        setAnswer(data);
       } catch (err) {
         setError(err.response?.data?.msg || err.response?.data?.message || "Could not answer from this document.");
       } finally {
@@ -208,8 +206,8 @@ export default function RagDocuments() {
     setIsSearching(true);
     setSearchResults([]);
     try {
-      const response = await ragService.searchInDocument(documentIdOf(activeDocument), query.trim());
-      setSearchResults(response.data?.results || []);
+      const data = await ragService.searchInDocument(documentIdOf(activeDocument), query.trim());
+      setSearchResults(data?.results || []);
     } catch (err) {
       setError(err.response?.data?.msg || err.response?.data?.message || "Could not search this document.");
     } finally {
@@ -400,7 +398,17 @@ export default function RagDocuments() {
                       </div>
                     </form>
                     {isAsking && <div className={styles.loadingResult}><LoaderCircle className={styles.spin} size={19} /> Searching the document and preparing an answer...</div>}
-                    {answer && <article className={styles.resultCard}><div className={styles.resultCard__heading}><Sparkles size={17} /><h3>Answer</h3></div><RagAnswerBody answer={answer.answer} citations={answer.citations} /></article>}
+                    {answer && (
+                      <article className={styles.resultCard}>
+                        <div className={styles.resultCard__heading}>
+                          <Sparkles size={17} />
+                          <h3>Answer</h3>
+                        </div>
+                        <RagAnswerBody answer={answer.answer} citations={answer.citations}>
+                          {answer.answer}
+                        </RagAnswerBody>
+                      </article>
+                    )}
                     {!answer && !isAsking && <div className={styles.suggestion}><BookOpen size={20} /><span>Try asking for a summary, a key definition, or a specific detail.</span></div>}
                   </section>
                 )}
@@ -434,10 +442,10 @@ export default function RagDocuments() {
                       <div className={styles.searchResults}>
                         <h3>{searchResults.length} relevant {searchResults.length === 1 ? "passage" : "passages"}</h3>
                         {searchResults.map(result => (
-                          <article className={styles.excerpt} key={result.chunkId}>
+                          <article className={styles.excerpt} key={result.chunkId ?? result.chunk_id}>
                             <div className={styles.excerpt__meta}>
-                              <span>Passage {result.chunkIndex + 1}</span>
-                              <span>{Math.round(result.score * 100)}% match</span>
+                              <span>Passage {(result.chunkIndex ?? result.chunk_index ?? 0) + 1}</span>
+                              <span>{Math.round((result.score || 0) * 100)}% match</span>
                             </div>
                             <p>{result.excerpt}</p>
                           </article>

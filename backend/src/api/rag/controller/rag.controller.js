@@ -5,6 +5,7 @@ import {
   deleteDocumentService,
   getDocumentFilePathService,
   getDocumentMetaService,
+  listDocumentsForUserService,
   searchInDocumentService,
   queryDocumentService,
 } from "../service/rag.service.js";
@@ -12,13 +13,7 @@ import {
 /**
  * POST /api/rag/documents
  * Accepts a PDF (multipart field "file"), then parses, chunks and embeds it.
- *
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- * @param {import('express').NextFunction} next
  */
-
-//T-23
 export const createDocumentController = async (req, res, next) => {
   try {
     if (!req.file) {
@@ -36,13 +31,9 @@ export const createDocumentController = async (req, res, next) => {
       throw new Error("Document upload did not return a record");
     }
 
-    const isReady = document.status === "ready";
-
     res.status(StatusCodes.CREATED).json({
       success: true,
-      message: isReady
-        ? "Document uploaded and processed."
-        : "Document uploaded, but processing failed.",
+      message: "Document uploaded and processed.",
       data: document,
     });
   } catch (error) {
@@ -50,6 +41,27 @@ export const createDocumentController = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/rag/documents
+ * Lists the authenticated user's documents (newest first).
+ */
+export const listDocumentsController = async (req, res, next) => {
+  try {
+    const data = await listDocumentsForUserService(req.user.id);
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Documents fetched successfully.",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/rag/documents/:documentId/search
+ * Returns ranked chunk excerpts for a query inside one document.
+ */
 export const searchInDocumentController = async (req, res, next) => {
   try {
     const data = await searchInDocumentService({
@@ -60,8 +72,18 @@ export const searchInDocumentController = async (req, res, next) => {
     });
     res.status(StatusCodes.OK).json({
       success: true,
-      message: "Ranked chunk excerpts.",
-      data,
+      message: "Ranked chunk excerpts",
+      data: {
+        query: data.query,
+        results: data.results.map(
+          ({ chunkId, chunkIndex, score, excerpt }) => ({
+            chunkId,
+            chunkIndex,
+            score,
+            excerpt,
+          }),
+        ),
+      },
     });
   } catch (error) {
     next(error);

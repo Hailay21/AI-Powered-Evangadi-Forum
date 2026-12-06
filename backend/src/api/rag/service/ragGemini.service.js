@@ -1,29 +1,106 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { ServiceUnavailableError } from "../../../utils/errors/index.js";
 
-// Same model and dimensionality as the Milestone 2 question embeddings
-// (src/api/question/service/vector.service.js), so all vectors are comparable.
-const GEMINI_EMBEDDING_MODEL =
-  process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_TEXT_MODEL =
+  process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
+
 export const RAG_EMBEDDING_DIMENSIONS = 768;
-
-// Texts per Gemini batchEmbedContents request (API allows up to 100).
 export const RAG_EMBEDDING_BATCH_SIZE = 50;
-
-// guy's add  your task in this  between
+export const RAG_ANSWER_MAX_CHARS = 8000;
 
 const INVALID_ANSWER_MESSAGE =
   "Gemini returned an invalid answer. Please try again later.";
 
+const RAG_ANSWER_SYSTEM_INSTRUCTION = `You answer questions using ONLY the numbered document excerpts provided.
+If the excerpts do not contain enough information, set found to false and say you could not find the answer in the document.
+When found is true, cite excerpt numbers in the citations array (1-based indexes into the excerpt list).
+Do not invent facts that are not in the excerpts.`;
+
+const RAG_ANSWER_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    answer: { type: Type.STRING },
+    found: { type: Type.BOOLEAN },
+    citations: {
+      type: Type.ARRAY,
+      items: { type: Type.INTEGER },
+    },
+  },
+  required: ["answer", "found", "citations"],
+};
+
+const redactApiKey = (message) =>
+  String(message || "").replace(/key=[^&\s]+/gi, "key=REDACTED");
+
+const parseJsonObject = (raw) => {
+  if (raw && typeof raw === "object") return raw;
+  if (typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(raw.slice(start, end + 1));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+};
+
+const buildRagAnswerPrompt = (question, chunks) => {
+  const excerpts = chunks
+    .map((chunk, index) => {
+      const pages =
+        chunk.page_start != null
+          ? ` (pages ${chunk.page_start}${
+              chunk.page_end != null && chunk.page_end !== chunk.page_start
+                ? `-${chunk.page_end}`
+                : ""
+            })`
+          : "";
+      return `[${index + 1}]${pages}\n${chunk.excerpt || chunk.content || ""}`;
+    })
+    .join("\n\n");
+
+  return `Document excerpts:\n${excerpts}\n\nQuestion: ${question}\n\nRespond with JSON only.`;
+};
+
+const getAi = () => {
+  if (!GEMINI_API_KEY) {
+    throw new ServiceUnavailableError(
+      "GEMINI_API_KEY is not configured on the server.",
+    );
+  }
+  return new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+};
+
+const geminiTextTransport = {
+  async generateJson({ systemInstruction, prompt, responseSchema }) {
+    const ai = getAi();
+    const response = await ai.models.generateContent({
+      model: GEMINI_TEXT_MODEL,
+      contents: prompt,
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        responseSchema,
+      },
+    });
+    return response.text;
+  },
+};
+
 /**
- * Ask Gemini to answer `question` using only `chunks` (query-document.md:
- * answerFromRagChunksService). The reply is validated; citation numbers are
- * kept only if they point at one of the provided excerpts.
+ * Ask Gemini to answer `question` using only `chunks`.
  * @param {string} question
- * @param {Array<{ chunk_index: number, page_start: number|null, page_end: number|null, excerpt: string }>} chunks
- *   excerpts in prompt order (ref 1 = chunks[0])
- * @param {{ generateJson?: Function }} [options] test seam
+ * @param {Array<{ chunk_index?: number, page_start?: number|null, page_end?: number|null, excerpt: string }>} chunks
+ * @param {{ generateJson?: Function }} [options]
  * @returns {Promise<{ answer: string, found: boolean, refs: number[] }>}
- * @throws {ServiceUnavailableError} Gemini failure or an unusable reply
  */
 export async function answerFromRagChunksService(
   question,
@@ -65,7 +142,6 @@ export async function answerFromRagChunksService(
     throw new ServiceUnavailableError(INVALID_ANSWER_MESSAGE);
   }
 
-  // Keep only real excerpt numbers, once each, in ascending order.
   const refs = parsed.found
     ? [...new Set(parsed.citations)]
         .filter(
