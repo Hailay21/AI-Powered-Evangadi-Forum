@@ -7,10 +7,15 @@ import { Copy, Check } from 'lucide-react';
 import styles from './RagAnswerBody.module.css';
 
 /**
- * @param {{ children: string }} props
+ * @param {{ children?: string, answer?: string, citations?: Array<{ ref?: number, chunkIndex?: number, chunk_index?: number, page_start?: number|null, page_end?: number|null }> }} props
  */
-export default function RagAnswerBody({ children }) {
-  const text = typeof children === 'string' ? children : '';
+export default function RagAnswerBody({ children, answer, citations = [] }) {
+  const text =
+    typeof answer === 'string'
+      ? answer
+      : typeof children === 'string'
+        ? children
+        : '';
   if (!text.trim()) return null;
 
   return (
@@ -69,6 +74,29 @@ export default function RagAnswerBody({ children }) {
       >
         {text}
       </ReactMarkdown>
+      {Array.isArray(citations) && citations.length > 0 ? (
+        <ul className={styles.citations}>
+          {citations.map((citation, index) => {
+            const ref = citation.ref ?? index + 1;
+            const chunkIndex = citation.chunkIndex ?? citation.chunk_index;
+            const pageStart = citation.page_start;
+            const pageEnd = citation.page_end;
+            const pageLabel =
+              pageStart != null
+                ? pageEnd != null && pageEnd !== pageStart
+                  ? `pp. ${pageStart}-${pageEnd}`
+                  : `p. ${pageStart}`
+                : null;
+            return (
+              <li key={`${ref}-${chunkIndex ?? index}`}>
+                [{ref}]
+                {chunkIndex != null ? ` chunk ${chunkIndex}` : ''}
+                {pageLabel ? ` · ${pageLabel}` : ''}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }

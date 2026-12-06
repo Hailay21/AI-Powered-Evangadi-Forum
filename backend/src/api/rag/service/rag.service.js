@@ -8,6 +8,7 @@ import {
   generateQuestionEmbedding,
 } from "../../question/services/vector.service.js";
 import { getRagUploadRoot } from "../config/rag.upload.config.js";
+import { answerFromRagChunksService } from "./ragGemini.service.js";
 
 const PDF_MAGIC_BYTES = "%PDF-";
 const EMBEDDING_BATCH_SIZE = 5;
@@ -19,7 +20,26 @@ const intEnv = (name, fallback) => {
   return Number.isInteger(value) && value > 0 ? value : fallback;
 };
 
+/** Reads a bounded number from the environment (used by search threshold / k). */
+const readNumberSetting = (name, fallback, min, max) => {
+  const rawValue = process.env[name];
+  if (rawValue === undefined || rawValue === "") return fallback;
+  const value = Number(rawValue);
+  return Number.isFinite(value) && value >= min && value <= max
+    ? value
+    : fallback;
+};
+
 const RAG_SEARCH_DEFAULT_K = intEnv("RAG_SEARCH_DEFAULT_K", 5);
+const RAG_SIMILARITY_THRESHOLD = readNumberSetting(
+  "RAG_SEARCH_THRESHOLD",
+  0.45,
+  0,
+  1,
+);
+const DEFAULT_SEARCH_RESULTS = Math.floor(
+  readNumberSetting("RAG_SEARCH_K", 10, 1, 20),
+);
 
 /**
  * Resolves a stored relative path to an absolute path on disk.
@@ -49,13 +69,27 @@ const removeFileQuietly = async (absolutePath) => {
  *
  * @param {number} documentId
  * @param {number} userId
- * @returns {Promise<{ id: number, userId: number, storagePath: string }>}
- * @throws {NotFoundError}
+ * @param {{ requireReady?: boolean }} [options]
+ * @returns {Promise<object>}
+ * @throws {NotFoundError|BadRequestError}
  */
-export const assertOwnedDocument = async (documentId, userId) => {
+export const assertOwnedDocument = async (
+  documentId,
+  userId,
+  { requireReady = false } = {},
+) => {
   const rows = await safeExecute(
-    `SELECT document_id AS id, user_id AS userId, storage_path AS storagePath,
-            title
+    `SELECT document_id AS id,
+            document_id AS documentId,
+            user_id AS userId,
+            title,
+            mime_type AS mimeType,
+            storage_path AS storagePath,
+            byte_size AS byteSize,
+            status,
+            error_message AS errorMessage,
+            created_at AS createdAt,
+            updated_at AS updatedAt
      FROM documents
      WHERE document_id = ? AND user_id = ?
      LIMIT 1`,
@@ -64,6 +98,12 @@ export const assertOwnedDocument = async (documentId, userId) => {
 
   if (rows.length === 0) {
     throw new NotFoundError("Document not found");
+  }
+
+  if (requireReady && rows[0].status !== "ready") {
+    throw new BadRequestError(
+      `Document is not ready for use (status: ${rows[0].status}).`,
+    );
   }
 
   return rows[0];
@@ -428,113 +468,42 @@ export const getDocumentFilePathService = async ({ documentId, userId }) => {
   return { absolutePath, title: document.title };
 };
 
-// -----------------------------------------------------------------------------
-// Grounded AI query
-// -----------------------------------------------------------------------------
-
-// Number of top chunks given to Gemini as context (same default as /search).
-export const RAG_QUERY_CONTEXT_K = RAG_SEARCH_DEFAULT_K;
-
-export const RAG_NOT_FOUND_ANSWER =
-  "I could not find information about this in the document.";
+// ---------------------------------------------------------------------------
+// List documents for the authenticated user
+// ---------------------------------------------------------------------------
 
 /**
- * POST /api/rag/documents/:documentId/query
- *
- * 1. Semantic search (reuses searchInDocumentService: ownership, ready
- *    status, RETRIEVAL_QUERY embedding, this document's vectors only).
- * 2. No relevant chunk → fixed "not found" answer, Gemini is not asked.
- * 3. Otherwise Gemini answers from the retrieved excerpts only.
- *
- * @param {number|string} userId
- * @param {number|string} documentId
- * @param {{ query: string }} options
- * @returns {Promise<{ answer: string, citations: Array<{ ref, chunk_index, chunk_id, page_start, page_end }>, chunks_used: number[] }>}
+ * Returns the current user's documents, newest first.
+ * @param {number} userId
+ * @returns {Promise<object[]>}
  */
-export async function queryDocumentService(userId, documentId, { query }) {
-  const { query: question, results } = await searchInDocumentService(
-    userId,
-    documentId,
-    {
-      query,
-      k: RAG_QUERY_CONTEXT_K,
-      purpose: "querying",
-    },
-  );
-
-  if (results.length === 0) {
-    return { answer: RAG_NOT_FOUND_ANSWER, citations: [], chunks_used: [] };
-  }
-
-  // results are best match first; excerpt [n] in the prompt is results[n - 1].
-  const { answer, refs } = await answerFromRagChunksService(question, results);
-
-  return {
-    answer,
-    citations: refs.map((ref) => {
-      const source = results[ref - 1];
-      return {
-        ref,
-        chunk_index: source.chunk_index,
-        chunk_id: source.chunk_id,
-        page_start: source.page_start,
-        page_end: source.page_end,
-      };
-    }),
-    chunks_used: results.map((result) => result.chunk_id),
-  };
-}
-// T-23 Search configuration
-const readNumberSetting = (name, fallback, min, max) => {
-  const rawValue = process.env[name];
-  if (rawValue === undefined || rawValue === "") return fallback;
-  const value = Number(rawValue);
-  return Number.isFinite(value) && value >= min && value <= max
-    ? value
-    : fallback;
-};
-const RAG_SIMILARITY_THRESHOLD = readNumberSetting(
-  "RAG_SEARCH_THRESHOLD",
-  0.45,
-  0,
-  1,
-);
-
-const DEFAULT_SEARCH_RESULTS = Math.floor(
-  readNumberSetting("RAG_SEARCH_K", 10, 1, 20),
-);
-
-export const assertOwnedDocument = async (
-  documentId,
-  userId,
-  { requireReady = false } = {},
-) => {
+export const listDocumentsForUserService = async (userId) => {
   const rows = await safeExecute(
-    `SELECT
-       document_id AS documentId,
-       user_id AS userId,
-       title,
-       mime_type AS mimeType,
-       storage_path AS storagePath,
-       byte_size AS byteSize,
-       status,
-       error_message AS errorMessage,
-       created_at AS createdAt,
-       updated_at AS updatedAt
+    `SELECT document_id, title, mime_type, byte_size, status, error_message,
+            created_at, updated_at, user_id, storage_path
      FROM documents
-     WHERE document_id = ? AND user_id = ?
-     LIMIT 1`,
-    [documentId, userId],
+     WHERE user_id = ?
+     ORDER BY created_at DESC`,
+    [userId],
   );
-  if (rows.length === 0) throw new NotFoundError("Document not found.");
-  if (requireReady && rows[0].status !== "ready") {
-    throw new BadRequestError(
-      `Document is not ready for use (status: ${rows[0].status}).`,
-    );
-  }
-  return rows[0];
+
+  return rows.map((row) => ({
+    ...row,
+    byte_size: Number(row.byte_size),
+  }));
 };
 
+// ---------------------------------------------------------------------------
+// T-23: Semantic search in a document
+// ---------------------------------------------------------------------------
+
+/**
+ * GET /api/rag/documents/:documentId/search
+ * Finds the most relevant chunks for a query inside one owned, ready PDF.
+ *
+ * @param {{ documentId: number, userId: number, query: string, k?: number }} params
+ * @returns {Promise<{ query: string, results: Array<{ chunkId, chunkIndex, score, excerpt }> }>}
+ */
 export const searchInDocumentService = async ({
   documentId,
   userId,
@@ -542,14 +511,18 @@ export const searchInDocumentService = async ({
   k = DEFAULT_SEARCH_RESULTS,
 }) => {
   await assertOwnedDocument(documentId, userId, { requireReady: true });
+
   const queryEmbedding = await generateQuestionEmbedding(query, {
     taskType: "RETRIEVAL_QUERY",
   });
+
   const rows = await safeExecute(
     `SELECT
        c.chunk_id AS chunkId,
        c.chunk_index AS chunkIndex,
        c.content,
+       c.page_start AS pageStart,
+       c.page_end AS pageEnd,
        v.embedding
      FROM document_chunks c
      JOIN document_chunk_vectors v ON v.chunk_id = c.chunk_id
@@ -577,13 +550,71 @@ export const searchInDocumentService = async ({
   }
 
   rankedChunks.sort((a, b) => b.score - a.score);
+  const limit = Math.min(Number(k) || DEFAULT_SEARCH_RESULTS, 20);
+
   return {
     query,
-    results: rankedChunks.slice(0, Math.min(Number(k) || 5, 20)).map((row) => ({
+    results: rankedChunks.slice(0, limit).map((row) => ({
       chunkId: row.chunkId,
       chunkIndex: row.chunkIndex,
       score: Number(row.score.toFixed(6)),
       excerpt: row.content,
+      // Also expose snake_case fields used by the grounded query / Gemini prompt.
+      chunk_id: row.chunkId,
+      chunk_index: row.chunkIndex,
+      page_start: row.pageStart,
+      page_end: row.pageEnd,
     })),
   };
 };
+
+// -----------------------------------------------------------------------------
+// Grounded AI query (reuses searchInDocumentService)
+// -----------------------------------------------------------------------------
+
+export const RAG_QUERY_CONTEXT_K = RAG_SEARCH_DEFAULT_K;
+
+export const RAG_NOT_FOUND_ANSWER =
+  "I could not find information about this in the document.";
+
+/**
+ * POST /api/rag/documents/:documentId/query
+ *
+ * 1. Semantic search (ownership, ready status, RETRIEVAL_QUERY embedding).
+ * 2. No relevant chunk → fixed "not found" answer, Gemini is not asked.
+ * 3. Otherwise Gemini answers from the retrieved excerpts only.
+ *
+ * @param {number|string} userId
+ * @param {number|string} documentId
+ * @param {{ query: string }} options
+ */
+export async function queryDocumentService(userId, documentId, { query }) {
+  const { query: question, results } = await searchInDocumentService({
+    userId,
+    documentId,
+    query,
+    k: RAG_QUERY_CONTEXT_K,
+  });
+
+  if (results.length === 0) {
+    return { answer: RAG_NOT_FOUND_ANSWER, citations: [], chunks_used: [] };
+  }
+
+  const { answer, refs } = await answerFromRagChunksService(question, results);
+
+  return {
+    answer,
+    citations: refs.map((ref) => {
+      const source = results[ref - 1];
+      return {
+        ref,
+        chunk_index: source.chunk_index,
+        chunkIndex: source.chunkIndex,
+        chunk_id: source.chunk_id,
+        page_start: source.page_start,
+        page_end: source.page_end,
+      };
+    }),
+    chunks_used: results.map((result) => result.chunk_id),
+  };
+}
