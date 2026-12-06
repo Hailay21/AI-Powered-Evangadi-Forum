@@ -10,6 +10,7 @@ import {
   deleteDocumentController,
   getDocumentFileController,
   getDocumentMetaController,
+  listDocumentsController,
   searchInDocumentController,
   queryDocumentController,
 } from "../controller/rag.controller.js";
@@ -27,29 +28,30 @@ const router = express.Router();
  */
 router.post(
   "/documents",
-  authenticateUser, // authenticate first so anonymous requests never write files
+  authenticateUser,
   uploadSinglePdf,
   createDocumentMulterErrorHandler,
   createDocumentController,
 );
 
+/**
+ * @route GET /api/rag/documents
+ * @desc List the authenticated user's documents
+ * @access Private
+ */
+router.get("/documents", authenticateUser, listDocumentsController);
+
+/**
+ * @route GET /api/rag/documents/:documentId/search
+ * @desc Semantic search for ranked chunk excerpts inside one document
+ * @access Private
+ * @note Must be registered before `/documents/:documentId`
+ */
 router.get(
   "/documents/:documentId/search",
   authenticateUser,
   searchDocumentValidation,
   searchInDocumentController,
-);
-
-/**
- * @route GET /api/rag/documents/:documentId
- * @desc Get processing status and metadata for one of your documents
- * @access Private
- */
-router.get(
-  "/documents/:documentId",
-  authenticateUser,
-  documentIdParamValidation,
-  getDocumentMetaController,
 );
 
 /**
@@ -62,6 +64,18 @@ router.get(
   authenticateUser,
   documentIdParamValidation,
   getDocumentFileController,
+);
+
+/**
+ * @route GET /api/rag/documents/:documentId
+ * @desc Get processing status and metadata for one of your documents
+ * @access Private
+ */
+router.get(
+  "/documents/:documentId",
+  authenticateUser,
+  documentIdParamValidation,
+  getDocumentMetaController,
 );
 
 /**
@@ -78,6 +92,8 @@ router.delete(
 
 /**
  * @route POST /api/rag/documents/:documentId/query
+ * @desc Ask a grounded question about one document
+ * @access Private
  */
 router.post(
   "/documents/:documentId/query",
