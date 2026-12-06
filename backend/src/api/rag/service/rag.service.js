@@ -473,14 +473,17 @@ export const getDocumentFilePathService = async ({ documentId, userId }) => {
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the current user's documents, newest first.
+ * T-24: GET /api/rag/documents
+ * Returns the authenticated user's PDFs, newest first.
+ * Response fields match list-documents.md (snake_case API shape).
+ *
  * @param {number} userId
  * @returns {Promise<object[]>}
  */
 export const listDocumentsForUserService = async (userId) => {
   const rows = await safeExecute(
     `SELECT document_id, title, mime_type, byte_size, status, error_message,
-            created_at, updated_at, user_id, storage_path
+            created_at, updated_at
      FROM documents
      WHERE user_id = ?
      ORDER BY created_at DESC`,
@@ -488,8 +491,14 @@ export const listDocumentsForUserService = async (userId) => {
   );
 
   return rows.map((row) => ({
-    ...row,
+    document_id: row.document_id,
+    title: row.title,
+    mime_type: row.mime_type,
     byte_size: Number(row.byte_size),
+    status: row.status,
+    error_message: row.error_message,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
   }));
 };
 
