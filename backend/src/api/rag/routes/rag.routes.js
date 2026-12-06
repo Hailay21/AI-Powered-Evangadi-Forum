@@ -3,12 +3,14 @@ import { authenticateUser } from "../../../middleware/authentication.js";
 import {
   documentIdParamValidation,
   queryDocumentBodyValidation,
+  searchDocumentValidation,
 } from "../validations/rag.validation.js";
 import {
   createDocumentController,
   deleteDocumentController,
   getDocumentFileController,
   getDocumentMetaController,
+  searchInDocumentController,
   queryDocumentController,
 } from "../controller/rag.controller.js";
 import {
@@ -29,6 +31,13 @@ router.post(
   uploadSinglePdf,
   createDocumentMulterErrorHandler,
   createDocumentController,
+);
+
+router.get(
+  "/documents/:documentId/search",
+  authenticateUser,
+  searchDocumentValidation,
+  searchInDocumentController,
 );
 
 /**

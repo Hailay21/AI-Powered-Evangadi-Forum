@@ -3,7 +3,10 @@ import path from "path";
 import { PDFParse } from "pdf-parse";
 import { db, safeExecute } from "../../../../db/config.js";
 import { BadRequestError, NotFoundError } from "../../../utils/errors/index.js";
-import { generateQuestionEmbedding } from "../../question/services/vector.service.js";
+import {
+  calculateCosineSimilarity,
+  generateQuestionEmbedding,
+} from "../../question/services/vector.service.js";
 import { getRagUploadRoot } from "../config/rag.upload.config.js";
 
 const PDF_MAGIC_BYTES = "%PDF-";
@@ -481,3 +484,106 @@ export async function queryDocumentService(userId, documentId, { query }) {
     chunks_used: results.map((result) => result.chunk_id),
   };
 }
+// T-23 Search configuration
+const readNumberSetting = (name, fallback, min, max) => {
+  const rawValue = process.env[name];
+  if (rawValue === undefined || rawValue === "") return fallback;
+  const value = Number(rawValue);
+  return Number.isFinite(value) && value >= min && value <= max
+    ? value
+    : fallback;
+};
+const RAG_SIMILARITY_THRESHOLD = readNumberSetting(
+  "RAG_SEARCH_THRESHOLD",
+  0.45,
+  0,
+  1,
+);
+
+const DEFAULT_SEARCH_RESULTS = Math.floor(
+  readNumberSetting("RAG_SEARCH_K", 10, 1, 20),
+);
+
+export const assertOwnedDocument = async (
+  documentId,
+  userId,
+  { requireReady = false } = {},
+) => {
+  const rows = await safeExecute(
+    `SELECT
+       document_id AS documentId,
+       user_id AS userId,
+       title,
+       mime_type AS mimeType,
+       storage_path AS storagePath,
+       byte_size AS byteSize,
+       status,
+       error_message AS errorMessage,
+       created_at AS createdAt,
+       updated_at AS updatedAt
+     FROM documents
+     WHERE document_id = ? AND user_id = ?
+     LIMIT 1`,
+    [documentId, userId],
+  );
+  if (rows.length === 0) throw new NotFoundError("Document not found.");
+  if (requireReady && rows[0].status !== "ready") {
+    throw new BadRequestError(
+      `Document is not ready for use (status: ${rows[0].status}).`,
+    );
+  }
+  return rows[0];
+};
+
+export const searchInDocumentService = async ({
+  documentId,
+  userId,
+  query,
+  k = DEFAULT_SEARCH_RESULTS,
+}) => {
+  await assertOwnedDocument(documentId, userId, { requireReady: true });
+  const queryEmbedding = await generateQuestionEmbedding(query, {
+    taskType: "RETRIEVAL_QUERY",
+  });
+  const rows = await safeExecute(
+    `SELECT
+       c.chunk_id AS chunkId,
+       c.chunk_index AS chunkIndex,
+       c.content,
+       v.embedding
+     FROM document_chunks c
+     JOIN document_chunk_vectors v ON v.chunk_id = c.chunk_id
+     WHERE c.document_id = ? AND v.status = 'ready'`,
+    [documentId],
+  );
+
+  const rankedChunks = [];
+  for (const row of rows) {
+    try {
+      const embedding =
+        typeof row.embedding === "string"
+          ? JSON.parse(row.embedding)
+          : row.embedding;
+      const score = calculateCosineSimilarity(
+        queryEmbedding.embedding,
+        embedding,
+      );
+      if (score >= RAG_SIMILARITY_THRESHOLD) {
+        rankedChunks.push({ ...row, score });
+      }
+    } catch (error) {
+      console.warn(`Skipping invalid vector for chunk ${row.chunkId}:`, error);
+    }
+  }
+
+  rankedChunks.sort((a, b) => b.score - a.score);
+  return {
+    query,
+    results: rankedChunks.slice(0, Math.min(Number(k) || 5, 20)).map((row) => ({
+      chunkId: row.chunkId,
+      chunkIndex: row.chunkIndex,
+      score: Number(row.score.toFixed(6)),
+      excerpt: row.content,
+    })),
+  };
+};
