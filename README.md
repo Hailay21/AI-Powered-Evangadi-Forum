@@ -14,6 +14,7 @@ Deleting a document removes the PDF file from disk and, through database cascade
 | Task | Endpoint | Auth | What it does |
 | ---- | -------- | ---- | ------------ |
 | T-22 | `POST /api/rag/documents` | Bearer token | Upload a PDF (form field `file`), extract, chunk, embed and store it |
+| T-24 | `GET /api/rag/documents` | Bearer token | List all PDFs uploaded by the logged-in user |
 | T-24 | `GET /api/rag/documents/:documentId` | Bearer token | Get processing status and metadata for one of your documents |
 | T-24 | `GET /api/rag/documents/:documentId/file` | Bearer token | Stream the PDF file (`Content-Type: application/pdf`) |
 | T-24 | `DELETE /api/rag/documents/:documentId` | Bearer token | Delete your PDF from disk and cascade-delete its chunks and vectors |
@@ -111,21 +112,28 @@ SELECT COUNT(*) FROM document_chunk_vectors;
 ```
 The PDF is also saved at `backend/uploads/rag/<userId>/...`.
 
-**Step 5 (T-24): Get metadata**
+**Step 5 (T-24): List your documents**
+```powershell
+curl.exe http://localhost:3777/api/rag/documents `
+  -H "Authorization: Bearer $token"
+```
+Success returns `200` with `"message":"Documents fetched successfully."` and an array in `data` (newest first).
+
+**Step 6 (T-24): Get metadata**
 ```powershell
 curl.exe http://localhost:3777/api/rag/documents/1 `
   -H "Authorization: Bearer $token"
 ```
 Success returns `200` with `"message":"Document fetched successfully."` and the document fields in `data` (including `status`).
 
-**Step 6 (T-24): Stream the PDF file**
+**Step 7 (T-24): Stream the PDF file**
 ```powershell
 curl.exe -OJ http://localhost:3777/api/rag/documents/1/file `
   -H "Authorization: Bearer $token"
 ```
 Success returns `200` with `Content-Type: application/pdf` and the raw PDF bytes. In Postman, use **GET** `http://localhost:3777/api/rag/documents/1/file` with Bearer `{{token}}`, then open the response as a PDF.
 
-**Step 7 (T-24): Delete the document**
+**Step 8 (T-24): Delete the document**
 ```powershell
 curl.exe -X DELETE http://localhost:3777/api/rag/documents/1 `
   -H "Authorization: Bearer $token"
@@ -144,6 +152,13 @@ Run the SQL from Step 4 again: the document, its chunks and its vectors are gone
 | ------ | ---- |
 | `201` | PDF saved. Check `data.status`: `ready` means searchable, `failed` means the file was saved but indexing failed (the reason is in `data.error_message`) |
 | `400` | No file, not a PDF, wrong form field name (must be `file`), file too large, fake PDF, or document limit reached |
+| `401` | Missing or invalid token |
+
+**T-24 list documents (`GET /api/rag/documents`)**
+
+| Status | When |
+| ------ | ---- |
+| `200` | Array of the user's documents (may be empty) |
 | `401` | Missing or invalid token |
 
 **T-24 get metadata (`GET /api/rag/documents/:documentId`)**
