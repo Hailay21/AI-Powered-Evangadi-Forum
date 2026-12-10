@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import Navbar from "../Navbar/Navbar.jsx";
 import Sidebar from "../Sidebar/Sidebar.jsx";
@@ -75,19 +75,19 @@ export default function Layout() {
                 © 2026 Evangadi Forum. For educational use.
               </p>
             </div>
-            <nav className={styles["layout__footer-nav"]}>
-              <a href="#" className={styles["layout__footer-link"]}>
+            <nav className={styles["layout__footer-nav"]} aria-label="Site information">
+              <Link to="/about" className={styles["layout__footer-link"]}>
                 About
-              </a>
-              <a href="#" className={styles["layout__footer-link"]}>
+              </Link>
+              <Link to="/privacy" className={styles["layout__footer-link"]}>
                 Privacy
-              </a>
-              <a href="#" className={styles["layout__footer-link"]}>
+              </Link>
+              <Link to="/terms" className={styles["layout__footer-link"]}>
                 Terms
-              </a>
-              <a href="#" className={styles["layout__footer-link"]}>
+              </Link>
+              <Link to="/contact" className={styles["layout__footer-link"]}>
                 Contact
-              </a>
+              </Link>
             </nav>
           </div>
         </footer>

@@ -4,7 +4,7 @@
  *   shell tokens (cards, borders, slate + orange). No data fetching.
  */
 import { motion as Motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   MessageSquare,
@@ -491,15 +491,27 @@ export default function Landing() {
             <span className={styles.landing__footerDot} aria-hidden>
               ·
             </span>
-            <a href='#' className={styles.landing__footerLinkAnchor}>
+            <Link to='/privacy' className={styles.landing__footerLinkAnchor}>
               Privacy
-            </a>
+            </Link>
             <span className={styles.landing__footerDot} aria-hidden>
               ·
             </span>
-            <a href='#' className={styles.landing__footerLinkAnchor}>
+            <Link to='/terms' className={styles.landing__footerLinkAnchor}>
               Terms
-            </a>
+            </Link>
+            <span className={styles.landing__footerDot} aria-hidden>
+              ·
+            </span>
+            <Link to='/about' className={styles.landing__footerLinkAnchor}>
+              About
+            </Link>
+            <span className={styles.landing__footerDot} aria-hidden>
+              ·
+            </span>
+            <Link to='/contact' className={styles.landing__footerLinkAnchor}>
+              Contact
+            </Link>
           </div>
         </div>
       </footer>
