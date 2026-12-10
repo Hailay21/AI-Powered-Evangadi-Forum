@@ -46,6 +46,15 @@ export const questionService = {
     const response = await apiClient.post(
       "/api/questions/draft-coach",
       payload,
+      { timeout: 45000 },
+    );
+    return response.data;
+  },
+  async translateQuestionDraft(payload) {
+    const response = await apiClient.post(
+      "/api/questions/translate-draft",
+      payload,
+      { timeout: 45000 },
     );
     return response.data;
   },
@@ -53,6 +62,14 @@ export const questionService = {
     const response = await apiClient.post(
       `/api/questions/${questionHash}/answer-fit`,
       { answerText },
+    );
+    return response.data;
+  },
+  async generateAiAnswer(questionHash) {
+    const response = await apiClient.post(
+      `/api/questions/${encodeURIComponent(questionHash)}/ai-answer`,
+      {},
+      { timeout: 60000 },
     );
     return response.data;
   },

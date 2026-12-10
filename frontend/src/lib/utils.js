@@ -50,3 +50,17 @@ export function isAuthoredByUser(question, user) {
   if (authorId == null || userId == null) return false;
   return String(authorId) === String(userId);
 }
+
+/**
+ * Avatar URL: custom photo when set, otherwise Evangadi-orange initials.
+ * @param {{ avatar?: string, firstName?: string, lastName?: string } | null | undefined} user
+ * @returns {string}
+ */
+export function getAvatarUrl(user) {
+  if (user?.avatar) return user.avatar;
+
+  const first = encodeURIComponent(user?.firstName || "User");
+  const last = encodeURIComponent(user?.lastName || "");
+  // Brand orange (#f97316) with white initials — matches forum primary token
+  return `https://ui-avatars.com/api/?name=${first}+${last}&background=f97316&color=ffffff&bold=true`;
+}

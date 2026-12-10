@@ -15,8 +15,8 @@ export const createQuestionValidation = [
     .withMessage("Question content is required")
     .isString()
     .withMessage("Question content must be a string")
-    .isLength({ min: 10 })
-    .withMessage("Question content must be at least 10 characters")
+    .isLength({ min: 10, max: 8000 })
+    .withMessage("Question content must be between 10 and 8000 characters")
     .trim(),
   validationErrorHandler,
 ];
@@ -34,8 +34,34 @@ export const generateQuestionDraftCoachValidation = [
     .withMessage("Question content is required")
     .isString()
     .withMessage("Question content must be a string")
-    .isLength({ min: 10 })
-    .withMessage("Question content must be at least 10 characters")
+    .isLength({ min: 10, max: 8000 })
+    .withMessage("Question content must be between 10 and 8000 characters")
+    .trim(),
+  validationErrorHandler,
+];
+
+export const translateQuestionDraftValidation = [
+  body("title")
+    .notEmpty()
+    .withMessage("Question title is required")
+    .isString()
+    .withMessage("Question title must be a string")
+    .isLength({ min: 5, max: 255 })
+    .withMessage("Question title must be between 5 and 255 characters")
+    .trim(),
+  body("content")
+    .notEmpty()
+    .withMessage("Question content is required")
+    .isString()
+    .withMessage("Question content must be a string")
+    .isLength({ min: 10, max: 8000 })
+    .withMessage("Question content must be between 10 and 8000 characters")
+    .trim(),
+  body("language")
+    .notEmpty()
+    .withMessage("Language is required")
+    .isIn(["amharic", "tigrinya"])
+    .withMessage("Language must be amharic or tigrinya")
     .trim(),
   validationErrorHandler,
 ];
@@ -106,6 +132,15 @@ export const getSingleQuestionValidation = [
 
   validationErrorHandler,
 ];
+export const generateAiAnswerForQuestionValidation = [
+  param("questionHash")
+    .isString()
+    .withMessage("Question hash is required")
+    .matches(/^[a-f0-9]{16}$/)
+    .withMessage("Question hash must be a 16-character lowercase hex string"),
+  validationErrorHandler,
+];
+
 // Validate question hash and answer text //T-18 start here
 export const assessAnswerAgainstQuestionValidation = [
   param("questionHash")
@@ -150,8 +185,8 @@ export const updateQuestionValidation = [
     .withMessage("Question content is required")
     .isString()
     .withMessage("Question content must be a string")
-    .isLength({ min: 10 })
-    .withMessage("Question content must be at least 10 characters")
+    .isLength({ min: 10, max: 8000 })
+    .withMessage("Question content must be between 10 and 8000 characters")
     .trim(),
 
   validationErrorHandler,
