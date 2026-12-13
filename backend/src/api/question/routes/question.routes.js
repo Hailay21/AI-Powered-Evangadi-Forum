@@ -6,10 +6,7 @@ import {
   getQuestionsValidation,
   getSingleQuestionValidation,
   generateQuestionDraftCoachValidation,
-HEAD
   assessAnswerAgainstQuestionValidation,
-=======
->>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 } from "../validations/question.validation.js";
 import {
   createQuestionController,
@@ -18,10 +15,7 @@ import {
   generateQuestionDraftCoachController,
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
-HEAD
   assessAnswerAgainstQuestionController,
-=======
->>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 } from "../controller/question.controller.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
 
@@ -36,11 +30,10 @@ router.get(
 );
 
 /**
- * @route GET /api/questions/search
- * @desc Semantic search for question using vector embeddings based on a text query
- * @access private
+- @route GET /api/questions/search
+- @desc Semantic search for question using vector embeddings based on a text query
+- @access private
  */
-
 router.get(
   "/search",
   authenticateUser,
@@ -49,9 +42,9 @@ router.get(
 );
 
 /**
- * @route GET /api/questions/:questionHash/similar
- * @desc Get similar questions based on vector embeddings
- * @access Private
+- @route GET /api/questions/:questionHash/similar
+- @desc Get similar questions based on vector embeddings
+- @access Private
  */
 router.get(
   "/:questionHash/similar",
@@ -60,7 +53,7 @@ router.get(
   getSimilarQuestionsController,
 );
 
-//T-10: Get Single Question
+// T-10: Get Single Question
 router.get(
   "/:questionHash",
   authenticateUser,
@@ -69,9 +62,9 @@ router.get(
 );
 
 /**
- * @route POST /api/questions
- * @desc Post a new question
- * @access Protected
+- @route POST /api/questions
+- @desc Post a new question
+- @access Protected
  */
 router.post(
   "/",
@@ -79,11 +72,12 @@ router.post(
   createQuestionValidation,
   createQuestionController,
 );
+
 // Register protected endpoint for AI coaching
 /**
- * @route POST /api/questions/draft-coach
- * @desc AI suggestions for a question draft (title + body)
- * @access Private
+- @route POST /api/questions/draft-coach
+- @desc AI suggestions for a question draft (title + body)
+- @access Private
  */
 router.post(
   "/draft-coach",
@@ -92,12 +86,11 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
-HEAD
-// Register protected endpoint//T-18 start here
+// Register protected endpoint // T-18 start here
 /**
- * @route POST /api/questions/:questionHash/answer-fit
- * @desc AI relevance check for an answer draft vs the question
- * @access Private
+- @route POST /api/questions/:questionHash/answer-fit
+- @desc AI relevance check for an answer draft vs the question
+- @access Private
  */
 router.post(
   "/:questionHash/answer-fit",
@@ -107,6 +100,4 @@ router.post(
 );
 // T-18 end here
 
-=======
->>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 export default router;
