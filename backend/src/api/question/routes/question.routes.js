@@ -6,16 +6,22 @@ import {
   getQuestionsValidation,
   getSingleQuestionValidation,
   generateQuestionDraftCoachValidation,
+  translateQuestionDraftValidation,
+  generateAiAnswerForQuestionValidation,
   assessAnswerAgainstQuestionValidation,
+  updateQuestionValidation,
 } from "../validations/question.validation.js";
 import {
   createQuestionController,
   getQuestionsController,
   getSingleQuestionController,
   generateQuestionDraftCoachController,
+  translateQuestionDraftController,
+  generateAiAnswerForQuestionController,
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
   assessAnswerAgainstQuestionController,
+  updateQuestionController,
 } from "../controller/question.controller.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
 
@@ -86,7 +92,35 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
+<<<<<<< HEAD
 // Register protected endpoint // T-18 start here
+=======
+/**
+ * @route POST /api/questions/translate-draft
+ * @desc AI translation of a question draft (Amharic / Tigrigna)
+ * @access Private
+ */
+router.post(
+  "/translate-draft",
+  authenticateUser,
+  translateQuestionDraftValidation,
+  translateQuestionDraftController,
+);
+
+/**
+ * @route POST /api/questions/:questionHash/ai-answer
+ * @desc Generate an AI answer draft for the question
+ * @access Private
+ */
+router.post(
+  "/:questionHash/ai-answer",
+  authenticateUser,
+  generateAiAnswerForQuestionValidation,
+  generateAiAnswerForQuestionController,
+);
+
+// Register protected endpoint//T-18 start here
+>>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
 /**
 - @route POST /api/questions/:questionHash/answer-fit
 - @desc AI relevance check for an answer draft vs the question
@@ -100,4 +134,20 @@ router.post(
 );
 // T-18 end here
 
+<<<<<<< HEAD
 export default router;
+=======
+// added code
+/**
+ * @route PUT /api/questions/:questionHash
+ * @desc Update an existing question
+ * @access Private - Question owner only
+ */
+router.put(
+  "/:questionHash",
+  authenticateUser,
+  updateQuestionValidation,
+  updateQuestionController,
+);
+export default router;
+>>>>>>> 523c077b265eefd1058f33f781879a741b126bd6

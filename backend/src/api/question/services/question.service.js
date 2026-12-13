@@ -1,6 +1,10 @@
 import crypto from "crypto";
 import { safeExecute } from "../../../../db/config.js";
-import { BadRequestError, NotFoundError } from "../../../utils/errors/index.js";
+import {
+  BadRequestError,
+  NotFoundError,
+  ForbiddenError,
+} from "../../../utils/errors/index.js";
 
 import {
   findSimilarQuestionsByQuestionId,
@@ -63,8 +67,10 @@ export const createQuestionWithVectorService = async (payload) => {
   };
 
   // Normalize the question text (e.g., title) to prepare it for vector embedding
+  // added code
   const sourceText = normalizeQuestionText({
     title: payload.title,
+    content: payload.content,
   });
 
   try {
@@ -335,6 +341,83 @@ export const getSingleQuestionService = async ({ questionHash }) => {
     answersMeta: {
       limit: normalizedAnswerLimit,
       total: answers.length,
+    },
+  };
+};
+// new added code
+// Update an existing question
+export const updateQuestionService = async ({
+  questionHash,
+  userId,
+  title,
+  content,
+}) => {
+  // 1. Find the question
+  const questionRows = await safeExecute(
+    `SELECT question_id AS id, user_id AS userId
+     FROM questions
+     WHERE question_hash = ?
+     LIMIT 1`,
+    [questionHash],
+  );
+
+  if (questionRows.length === 0) {
+    throw new NotFoundError("Question not found.");
+  }
+
+  const question = questionRows[0];
+
+  // 2. Check question ownership
+  if (Number(question.userId) !== Number(userId)) {
+    throw new ForbiddenError("You are not allowed to update this question.");
+  }
+
+  // 3. Update the question
+  await safeExecute(
+    `UPDATE questions
+     SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE question_id = ? AND user_id = ?`,
+    [title, content, question.id, userId],
+  );
+
+  // 4. Update the question embedding
+  const sourceText = normalizeQuestionText({
+    title,
+    content,
+  });
+
+  try {
+    const embeddingResult = await generateQuestionEmbedding(sourceText, {
+      questionId: question.id,
+    });
+
+    await storeQuestionVector({
+      questionId: question.id,
+      sourceText,
+      embedding: embeddingResult.embedding,
+      status: "ready",
+    });
+  } catch (error) {
+    console.error("Failed to update question embedding:", error);
+
+    await storeQuestionVector({
+      questionId: question.id,
+      sourceText,
+      embedding: [],
+      status: "failed",
+    }).catch((storageError) => {
+      console.error("Failed to save embedding failure status:", storageError);
+    });
+  }
+
+  // 5. Return updated question
+  return {
+    question: {
+      id: question.id,
+      questionHash,
+      title,
+      content,
+      userId: question.userId,
     },
   };
 };

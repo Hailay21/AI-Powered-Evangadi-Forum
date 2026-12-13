@@ -70,7 +70,14 @@
   color: var(--text-primary);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+<<<<<<< HEAD
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+=======
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+>>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
 }
 
 .question:hover {
@@ -143,4 +150,14 @@
     align-items: flex-start;
     flex-direction: column;
   }
+<<<<<<< HEAD
 }
+=======
+}
+
+.backButtonWrapper {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 20px;
+}
+>>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
