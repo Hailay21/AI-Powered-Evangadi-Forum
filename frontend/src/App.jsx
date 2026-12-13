@@ -23,6 +23,7 @@ function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
 
+<<<<<<< HEAD
           {/* Protected routes with Layout (T-13) */}
           <Route element={<Layout />}>
             <Route
@@ -66,6 +67,27 @@ function App() {
               }
             />
           </Route>
+=======
+          {/* Protected routes with Layout */}
+          {/*<Route element={<Layout />}>*/}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-questions"
+            element={
+              <ProtectedRoute>
+                <h1>My Questions Page</h1>
+              </ProtectedRoute>
+            }
+          />
+          {/*</Routes></Route>*/}
+>>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 
           {/* Catch-all redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />

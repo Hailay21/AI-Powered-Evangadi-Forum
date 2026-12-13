@@ -6,10 +6,14 @@ import {
   searchQuestionsSemanticService,
   getSimilarQuestionsService,
 } from "../services/question.service.js";
+<<<<<<< HEAD
 import {
   generateQuestionDraftCoachService,
   assessAnswerAgainstQuestionService,
 } from "../services/geminiTextCoach.service.js";
+=======
+import { generateQuestionDraftCoachService } from "../services/geminiTextCoach.service.js";
+>>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 
 /**
  * Handles creating a new question.
@@ -136,6 +140,7 @@ export const getSingleQuestionController = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+<<<<<<< HEAD
 };
 
 // Answer fit controller//T-18 start here
@@ -162,3 +167,6 @@ export const assessAnswerAgainstQuestionController = async (req, res, next) => {
   }
 };
 // T-18 end here
+=======
+};
+>>>>>>> c97dee2914ff66819d63d91be4c17ce019536865

@@ -6,7 +6,10 @@ import {
   getQuestionsValidation,
   getSingleQuestionValidation,
   generateQuestionDraftCoachValidation,
+<<<<<<< HEAD
   assessAnswerAgainstQuestionValidation,
+=======
+>>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 } from "../validations/question.validation.js";
 import {
   createQuestionController,
@@ -15,7 +18,10 @@ import {
   generateQuestionDraftCoachController,
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
+<<<<<<< HEAD
   assessAnswerAgainstQuestionController,
+=======
+>>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 } from "../controller/question.controller.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
 
@@ -86,6 +92,7 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
+<<<<<<< HEAD
 // Register protected endpoint//T-18 start here
 /**
  * @route POST /api/questions/:questionHash/answer-fit
@@ -100,4 +107,6 @@ router.post(
 );
 // T-18 end here
 
+=======
+>>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
 export default router;
