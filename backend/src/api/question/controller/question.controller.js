@@ -6,7 +6,7 @@ import {
   searchQuestionsSemanticService,
   getSimilarQuestionsService,
 } from "../services/question.service.js";
-<<<<<<< HEAD
+HEAD
 import {
   generateQuestionDraftCoachService,
   assessAnswerAgainstQuestionService,
@@ -140,7 +140,7 @@ export const getSingleQuestionController = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-<<<<<<< HEAD
+HEAD
 };
 
 // Answer fit controller//T-18 start here

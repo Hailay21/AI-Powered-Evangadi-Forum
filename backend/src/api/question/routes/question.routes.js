@@ -6,7 +6,7 @@ import {
   getQuestionsValidation,
   getSingleQuestionValidation,
   generateQuestionDraftCoachValidation,
-<<<<<<< HEAD
+HEAD
   assessAnswerAgainstQuestionValidation,
 =======
 >>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
@@ -18,7 +18,7 @@ import {
   generateQuestionDraftCoachController,
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
-<<<<<<< HEAD
+HEAD
   assessAnswerAgainstQuestionController,
 =======
 >>>>>>> c97dee2914ff66819d63d91be4c17ce019536865
@@ -92,7 +92,7 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
-<<<<<<< HEAD
+HEAD
 // Register protected endpoint//T-18 start here
 /**
  * @route POST /api/questions/:questionHash/answer-fit
