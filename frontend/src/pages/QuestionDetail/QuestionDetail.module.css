@@ -62,6 +62,91 @@
   font-size: var(--text-xs);
 }
 
+.aiAnswerSection {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid #fed7aa;
+  background: linear-gradient(180deg, #fff7ed 0%, #ffffff 55%);
+}
+
+.aiAnswerHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.aiAnswerTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-lg);
+  color: #9a3412;
+}
+
+.aiAnswerSubtitle {
+  margin: 0.35rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  max-width: 36rem;
+}
+
+.aiAnswerButton {
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0.65rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--primary);
+  color: var(--text-inverse);
+}
+
+.aiAnswerButton:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.aiAnswerButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.aiAnswerEmpty {
+  margin: 0;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed #fdba74;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.aiAnswerCard {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid #fed7aa;
+  background: var(--surface);
+}
+
+.aiAnswerNote {
+  margin: 0.85rem 0 0;
+  font-size: var(--text-sm);
+  color: #9a3412;
+}
+
+.aiAnswerActions {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
 .answers {
   display: grid;
   gap: 0.75rem;

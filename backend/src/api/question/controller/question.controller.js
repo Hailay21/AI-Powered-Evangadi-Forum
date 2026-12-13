@@ -9,6 +9,8 @@ import {
 } from "../services/question.service.js";
 import {
   generateQuestionDraftCoachService,
+  translateQuestionDraftService,
+  generateAiAnswerForQuestionService,
   assessAnswerAgainstQuestionService,
 } from "../services/geminiTextCoach.service.js";
 
@@ -50,6 +52,28 @@ export const generateQuestionDraftCoachController = async (req, res, next) => {
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Draft suggestions generated.",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Handles AI translation of a question draft (Amharic / Tigrigna).
+ */
+export const translateQuestionDraftController = async (req, res, next) => {
+  try {
+    const { title, content, language } = req.body;
+    const data = await translateQuestionDraftService({
+      title,
+      content,
+      language,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Draft translation generated.",
       data,
     });
   } catch (error) {
@@ -133,6 +157,27 @@ export const getSingleQuestionController = async (req, res, next) => {
       success: true,
       message: "Question fetched successfully.",
       ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Handles AI-generated answer draft for a question.
+ */
+export const generateAiAnswerForQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+    const { question } = await getSingleQuestionService({ questionHash });
+    const data = await generateAiAnswerForQuestionService({
+      questionTitle: question.title,
+      questionContent: question.content,
+    });
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "AI answer generated.",
+      data,
     });
   } catch (error) {
     next(error);

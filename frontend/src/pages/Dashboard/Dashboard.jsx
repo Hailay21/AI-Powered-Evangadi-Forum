@@ -1,11 +1,19 @@
-import { useEffect, useState } from "react";
-import { BookOpen, Library, MessageSquare, PenSquare } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  BookOpen,
+  CircleHelp,
+  Library,
+  MessageSquare,
+  PenSquare,
+  Sparkles,
+} from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service.js";
 import { isAuthoredByUser, timeAgo } from "../../lib/utils";
 import pageStates from "../../styles/pageStates.module.css";
 import styles from "./Dashboard.module.css";
+
 const SHORTCUTS = [
   {
     title: "New question",
@@ -21,11 +29,21 @@ const SHORTCUTS = [
   },
   {
     title: "Knowledge base",
-    description:
-      "Course library, uploads, and retrieval-backed context for threads",
+    description: "Upload PDFs and ask AI grounded in your documents",
     path: "/rag-documents",
     Icon: BookOpen,
   },
+];
+
+const FEED_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "unanswered", label: "Unanswered" },
+  { id: "yours", label: "Yours" },
+];
+
+const FEED_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "replies", label: "Most replies" },
 ];
 
 function getErrorMessage(error) {
@@ -62,11 +80,13 @@ export default function Dashboard() {
     isSemanticSearch ? "semantic" : "keyword",
     searchTerm,
   ]);
-  // fix: semantic search requires at least 5 characters to be valid
 
-  const invalidSemanticSearch = isSemanticSearch && semanticQuery.length >= 5;
+  // Match Navbar: semantic search needs at least 3 characters.
+  const invalidSemanticSearch = isSemanticSearch && semanticQuery.length < 3;
 
   const [requestState, setRequestState] = useState(null);
+  const [feedFilter, setFeedFilter] = useState("all");
+  const [feedSort, setFeedSort] = useState("newest");
 
   useEffect(() => {
     if (invalidSemanticSearch) return undefined;
@@ -76,11 +96,7 @@ export default function Dashboard() {
     const loadQuestions = async () => {
       try {
         const response = isSemanticSearch
-          ? // this is old code
-
-            // ? await questionService.searchQuestions({ query: semanticQuery })
-            // fix: new code
-            await questionService.searchQuestionsSemantic(semanticQuery)
+          ? await questionService.searchQuestionsSemantic(semanticQuery)
           : await questionService.getQuestions(
               keywordSearch ? { search: keywordSearch } : {},
             );
@@ -124,12 +140,13 @@ export default function Dashboard() {
   const currentResult = requestState?.key === requestKey ? requestState : null;
   const isLoading = !invalidSemanticSearch && currentResult === null;
   const errorMessage = invalidSemanticSearch
-    ? "Semantic search needs at least 5 characters."
+    ? "Semantic search needs at least 3 characters."
     : currentResult?.status === "error"
       ? currentResult.message
       : null;
   const questions =
     currentResult?.status === "success" ? currentResult.questions : [];
+
   const totalQuestions = Number(currentResult?.meta?.total ?? questions.length);
   const totalReplies = questions.reduce(
     (total, question) => total + Number(question.answerCount || 0),
@@ -142,49 +159,67 @@ export default function Dashboard() {
     isAuthoredByUser(question, user),
   ).length;
 
+  const visibleQuestions = useMemo(() => {
+    let next = [...questions];
+
+    if (feedFilter === "unanswered") {
+      next = next.filter((question) => Number(question.answerCount || 0) === 0);
+    } else if (feedFilter === "yours") {
+      next = next.filter((question) => isAuthoredByUser(question, user));
+    }
+
+    if (feedSort === "replies") {
+      next.sort(
+        (a, b) => Number(b.answerCount || 0) - Number(a.answerCount || 0),
+      );
+    } else {
+      next.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    }
+
+    return next;
+  }, [feedFilter, feedSort, questions, user]);
+
   const firstName = user?.firstName?.trim();
   const welcomeLine = firstName
     ? `Good to see you, ${firstName}.`
     : "Welcome to the forum.";
 
   const stats = [
-    { label: "Questions", value: totalQuestions },
-    { label: "Replies", value: totalReplies },
-    { label: "Unanswered", value: unansweredQuestions },
-    { label: "Yours", value: yourQuestions },
+    { label: "Questions", value: totalQuestions, tone: "default" },
+    { label: "Replies", value: totalReplies, tone: "default" },
+    { label: "Unanswered", value: unansweredQuestions, tone: "warning" },
+    { label: "Yours", value: yourQuestions, tone: "accent" },
   ];
 
   const feedSubtitle = isSemanticSearch
     ? "Questions ranked by meaning, not only matching words."
     : keywordSearch
       ? `Questions matching “${keywordSearch}”.`
-      : "Your threads use a slim left accent in this list.";
+      : "Filter by unanswered threads or jump back to yours.";
   const feedBadge = isSemanticSearch
     ? "SIMILARITY MATCHES"
     : keywordSearch
       ? "SEARCH RESULTS"
-      : "NEWEST THREADS";
+      : "LIVE FEED";
 
   return (
     <div className={styles.dashboard}>
-      {/* fix:  when users search disappear  Dashboard overview card */}
       {!searchTerm && (
         <section
           className={styles.dashboard__overview}
           aria-labelledby="dashboard-welcome"
         >
-          {/* old code  */}
-          {/* <section
-        className={styles.dashboard__overview}
-        aria-labelledby="dashboard-welcome"
-      > */}
           <p className={styles.dashboard__eyebrow}>Forum home</p>
           <h1 className={styles.dashboard__welcome} id="dashboard-welcome">
             {welcomeLine}
           </h1>
           <p className={styles.dashboard__intro}>
-            Start a topic, revisit your own threads, or skim the live feed.
-            Search above works from any page once you are back on Home.
+            Start a topic, revisit your own threads, or open the Knowledge Base
+            to ask questions grounded in your PDFs. Search above works from any
+            page once you are back on Home.
           </p>
 
           <nav
@@ -208,6 +243,15 @@ export default function Dashboard() {
             ))}
           </nav>
 
+          <aside className={styles.dashboard__tip} aria-label="Quick tip">
+            <Sparkles size={16} aria-hidden />
+            <p>
+              Tip: use the sparkles button in the top search bar for AI
+              similarity search, or open Knowledge Base to chat with your uploaded
+              course PDFs.
+            </p>
+          </aside>
+
           {isLoading ? (
             <p className={styles.dashboard__snapshot} role="status">
               Loading snapshot for the list below…
@@ -215,12 +259,17 @@ export default function Dashboard() {
           ) : !errorMessage ? (
             <div className={styles.dashboard__snapshot}>
               <p className={styles.dashboard__snapshotCaption}>
-                Figures below describe the newest threads in this feed (up to
-                100 from the API).
+                Snapshot of the newest threads in this feed (up to 100 from the
+                API).
               </p>
               <dl className={styles.dashboard__stats}>
-                {stats.map(({ label, value }) => (
-                  <div className={styles.dashboard__stat} key={label}>
+                {stats.map(({ label, value, tone }) => (
+                  <div
+                    className={`${styles.dashboard__stat} ${
+                      styles[`dashboard__stat--${tone}`] || ""
+                    }`}
+                    key={label}
+                  >
                     <dt className={styles.dashboard__statLabel}>{label}</dt>
                     <dd className={styles.dashboard__statValue}>{value}</dd>
                   </div>
@@ -229,8 +278,8 @@ export default function Dashboard() {
             </div>
           ) : null}
         </section>
-        // add
       )}
+
       <section className={styles.dashboard__feed} aria-labelledby="feed-title">
         <header className={styles.dashboard__feedHeader}>
           <div>
@@ -241,6 +290,59 @@ export default function Dashboard() {
           </div>
           <span className={styles.dashboard__feedBadge}>{feedBadge}</span>
         </header>
+
+        {!isLoading && !errorMessage && questions.length > 0 && (
+          <div className={styles.dashboard__toolbar}>
+            <div
+              className={styles.dashboard__chipGroup}
+              role="group"
+              aria-label="Filter threads"
+            >
+              {FEED_FILTERS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`${styles.dashboard__chip} ${
+                    feedFilter === id ? styles["dashboard__chip--active"] : ""
+                  }`}
+                  onClick={() => setFeedFilter(id)}
+                  aria-pressed={feedFilter === id}
+                >
+                  {label}
+                  {id === "unanswered" ? (
+                    <span className={styles.dashboard__chipCount}>
+                      {unansweredQuestions}
+                    </span>
+                  ) : null}
+                  {id === "yours" ? (
+                    <span className={styles.dashboard__chipCount}>
+                      {yourQuestions}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <div
+              className={styles.dashboard__chipGroup}
+              role="group"
+              aria-label="Sort threads"
+            >
+              {FEED_SORTS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`${styles.dashboard__chip} ${
+                    feedSort === id ? styles["dashboard__chip--active"] : ""
+                  }`}
+                  onClick={() => setFeedSort(id)}
+                  aria-pressed={feedSort === id}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {isLoading ? (
           <div
@@ -259,17 +361,46 @@ export default function Dashboard() {
               : `Failed to load questions. ${errorMessage}`}
           </div>
         ) : questions.length === 0 ? (
-          <div
-            className={`${pageStates.pageStates__message} ${pageStates["pageStates__message--empty"]}`}
-            role="status"
-          >
-            {searchTerm
-              ? "No questions match this search."
-              : "No questions found. Be the first to ask!"}
+          <div className={styles.dashboard__empty} role="status">
+            <CircleHelp size={28} aria-hidden />
+            <h3>
+              {searchTerm
+                ? "No questions match this search"
+                : "No questions yet"}
+            </h3>
+            <p>
+              {searchTerm
+                ? "Try a shorter keyword search, or switch to AI similarity search from the top bar."
+                : "Be the first to start a thread, or upload a PDF to the Knowledge Base."}
+            </p>
+            <div className={styles.dashboard__emptyActions}>
+              <Link className={styles.dashboard__primaryAction} to="/questions/ask">
+                Ask a question
+              </Link>
+              <Link
+                className={styles.dashboard__secondaryAction}
+                to="/rag-documents"
+              >
+                Open Knowledge Base
+              </Link>
+            </div>
+          </div>
+        ) : visibleQuestions.length === 0 ? (
+          <div className={styles.dashboard__empty} role="status">
+            <MessageSquare size={28} aria-hidden />
+            <h3>No threads in this filter</h3>
+            <p>Try “All” or clear the current filter to see more discussions.</p>
+            <button
+              type="button"
+              className={styles.dashboard__secondaryAction}
+              onClick={() => setFeedFilter("all")}
+            >
+              Show all threads
+            </button>
           </div>
         ) : (
           <div className={styles.dashboard__questionList}>
-            {questions.map((question) => {
+            {visibleQuestions.map((question) => {
               const isMine = isAuthoredByUser(question, user);
               const authorName =
                 getAuthorName(question.author) || "Community member";
@@ -278,12 +409,13 @@ export default function Dashboard() {
                   ? question.content.replace(/\s+/g, " ").trim()
                   : "";
               const replyCount = Number(question.answerCount || 0);
+              const needsReply = replyCount === 0;
 
               return (
                 <Link
                   className={`${styles.dashboard__question} ${
                     isMine ? styles["dashboard__question--mine"] : ""
-                  }`}
+                  } ${needsReply ? styles["dashboard__question--open"] : ""}`}
                   key={question.id}
                   to={`/question/${encodeURIComponent(question.questionHash)}`}
                 >
@@ -295,11 +427,18 @@ export default function Dashboard() {
                       <span className={styles.dashboard__questionTitle}>
                         {question.title}
                       </span>
-                      {isMine && (
-                        <span className={styles.dashboard__yoursBadge}>
-                          Yours
-                        </span>
-                      )}
+                      <span className={styles.dashboard__badges}>
+                        {needsReply && (
+                          <span className={styles.dashboard__openBadge}>
+                            Needs reply
+                          </span>
+                        )}
+                        {isMine && (
+                          <span className={styles.dashboard__yoursBadge}>
+                            Yours
+                          </span>
+                        )}
+                      </span>
                     </span>
                     {excerpt && (
                       <span className={styles.dashboard__questionExcerpt}>

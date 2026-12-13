@@ -15,6 +15,10 @@ import MyQuestions from "./pages/MyQuestion/myQuestion";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
+import About from "./pages/Info/About";
+import Privacy from "./pages/Info/Privacy";
+import Terms from "./pages/Info/Terms";
+import Contact from "./pages/Info/Contact";
 
 function App() {
   return (
@@ -24,6 +28,10 @@ function App() {
           {/* Public routes */}
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/contact" element={<Contact />} />
 
           {/* Protected routes with Layout (T-13) */}
           <Route element={<Layout />}>

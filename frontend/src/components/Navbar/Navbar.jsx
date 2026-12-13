@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Search, LogOut, Sparkles } from "lucide-react";
+import { getAvatarUrl } from "../../lib/utils";
 import styles from "./Navbar.module.css";
 
 /**
@@ -100,13 +101,8 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
           </span>
           <div className={styles["navbar__user-avatar"]}>
             <img
-              src={
-                user?.avatar ||
-                `https://ui-avatars.com/api/?name=${
-                  user?.firstName || "User"
-                }+${user?.lastName || ""}&background=random`
-              }
-              alt="avatar"
+              src={getAvatarUrl(user)}
+              alt=""
               referrerPolicy="no-referrer"
             />
           </div>

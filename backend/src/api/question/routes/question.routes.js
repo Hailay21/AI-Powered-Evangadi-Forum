@@ -6,6 +6,8 @@ import {
   getQuestionsValidation,
   getSingleQuestionValidation,
   generateQuestionDraftCoachValidation,
+  translateQuestionDraftValidation,
+  generateAiAnswerForQuestionValidation,
   assessAnswerAgainstQuestionValidation,
   updateQuestionValidation,
 } from "../validations/question.validation.js";
@@ -14,6 +16,8 @@ import {
   getQuestionsController,
   getSingleQuestionController,
   generateQuestionDraftCoachController,
+  translateQuestionDraftController,
+  generateAiAnswerForQuestionController,
   searchQuestionsSemanticController,
   getSimilarQuestionsController,
   assessAnswerAgainstQuestionController,
@@ -86,6 +90,30 @@ router.post(
   authenticateUser,
   generateQuestionDraftCoachValidation,
   generateQuestionDraftCoachController,
+);
+
+/**
+ * @route POST /api/questions/translate-draft
+ * @desc AI translation of a question draft (Amharic / Tigrigna)
+ * @access Private
+ */
+router.post(
+  "/translate-draft",
+  authenticateUser,
+  translateQuestionDraftValidation,
+  translateQuestionDraftController,
+);
+
+/**
+ * @route POST /api/questions/:questionHash/ai-answer
+ * @desc Generate an AI answer draft for the question
+ * @access Private
+ */
+router.post(
+  "/:questionHash/ai-answer",
+  authenticateUser,
+  generateAiAnswerForQuestionValidation,
+  generateAiAnswerForQuestionController,
 );
 
 // Register protected endpoint//T-18 start here
