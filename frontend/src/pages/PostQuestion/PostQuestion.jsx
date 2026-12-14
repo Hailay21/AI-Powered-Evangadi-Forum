@@ -208,10 +208,6 @@ export default function PostQuestion() {
       setSourceDraft(null);
 
       if (questionHash) {
-<<<<<<< HEAD
-        // Detail page is T-16; until then return home with the new post listed.
-=======
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
         navigate("/dashboard");
       } else {
         setSuccessMessage("Your question has been posted successfully.");
@@ -420,13 +416,17 @@ export default function PostQuestion() {
                   {sourceDraft && (
                     <div className={styles.compareColumn}>
                       <p className={styles.compareLabel}>Your original</p>
-                      <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                      <div
+                        className={`${styles.coachBlock} ${styles.translateScroll}`}
+                      >
                         <strong>Title</strong>
                         <p className={styles.coachPreview}>
                           {sourceDraft.title}
                         </p>
                       </div>
-                      <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                      <div
+                        className={`${styles.coachBlock} ${styles.translateScroll}`}
+                      >
                         <strong>Details</strong>
                         <p className={styles.coachPreview}>
                           {sourceDraft.content}
@@ -439,7 +439,9 @@ export default function PostQuestion() {
                     <p className={styles.compareLabel}>
                       {translateResult.languageLabel} translation
                     </p>
-                    <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                    <div
+                      className={`${styles.coachBlock} ${styles.translateScroll}`}
+                    >
                       <div className={styles.coachBlockHeader}>
                         <strong>Title</strong>
                         <button
@@ -455,7 +457,9 @@ export default function PostQuestion() {
                         {translateResult.translatedTitle}
                       </p>
                     </div>
-                    <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                    <div
+                      className={`${styles.coachBlock} ${styles.translateScroll}`}
+                    >
                       <div className={styles.coachBlockHeader}>
                         <strong>Details</strong>
                         <button

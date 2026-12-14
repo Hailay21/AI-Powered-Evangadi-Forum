@@ -3,6 +3,12 @@
   gap: var(--spacing-lg);
 }
 
+.backButtonWrapper {
+  display: flex;
+  justify-content: flex-start;
+  /* Rely on .page grid gap instead of manual margin-bottom */
+}
+
 .header {
   display: flex;
   align-items: flex-end;
@@ -27,6 +33,7 @@
   font-size: var(--text-2xl);
 }
 
+/* Prefer a dedicated class over :last-child if you control the markup */
 .header p:last-child {
   margin-top: 0.4rem;
   color: var(--text-tertiary);
@@ -35,16 +42,19 @@
 
 .askButton {
   display: inline-flex;
-  min-height: 2.7rem;
   align-items: center;
   gap: 0.55rem;
+  min-height: 2.7rem;
   padding: 0.6rem 1rem;
+  border: none;
   border-radius: var(--radius-md);
   color: var(--text-inverse);
   background: var(--primary);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
 .askButton:hover {
@@ -52,8 +62,15 @@
   background: var(--primary-hover);
 }
 
+.askButton:focus-visible,
+.question:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .askButton span {
   font-size: var(--text-lg);
+  line-height: 1;
 }
 
 .list {
@@ -70,14 +87,10 @@
   color: var(--text-primary);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-<<<<<<< HEAD
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
-=======
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast),
     transform var(--transition-fast);
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
 }
 
 .question:hover {
@@ -99,6 +112,7 @@
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .question small {
@@ -141,7 +155,7 @@
 }
 
 .error {
-  color: #991b1b;
+  color: var(--error-dark, #991b1b);
   background: var(--error-light);
 }
 
@@ -150,14 +164,4 @@
     align-items: flex-start;
     flex-direction: column;
   }
-<<<<<<< HEAD
 }
-=======
-}
-
-.backButtonWrapper {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 20px;
-}
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6

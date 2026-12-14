@@ -1,17 +1,9 @@
-<<<<<<< HEAD
-import { Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import Navbar from '../Navbar/Navbar.jsx';
-import Sidebar from '../Sidebar/Sidebar.jsx';
-import styles from './Layout.module.css';
-=======
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import Navbar from "../Navbar/Navbar.jsx";
 import Sidebar from "../Sidebar/Sidebar.jsx";
 import styles from "./Layout.module.css";
 import Breadcrumbs from "../Breadcrumbs/Breadcrumbs.jsx";
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
 
 /**
  * Authenticated shell: fixed sidebar + scrollable main column + footer.
@@ -24,16 +16,6 @@ export default function Layout() {
   /** Navbar title: keep in sync with routes in `App.jsx`. */
   const getTitle = () => {
     const path = location.pathname;
-<<<<<<< HEAD
-    if (path === '/dashboard') return 'Home';
-    if (path === '/my-questions') return 'Your topics';
-    if (path === '/questions/ask') return 'Ask a question';
-    if (path.startsWith('/question/')) return 'Discussion';
-    if (path.startsWith('/questions/') && path !== '/questions/ask')
-      return 'Discussion';
-    if (path === '/rag-documents') return 'Knowledge base';
-    return 'Forum';
-=======
     if (path === "/dashboard") return "Home";
     if (path === "/my-questions") return "Your topics";
     if (path === "/questions/ask") return "Ask a question";
@@ -42,25 +24,11 @@ export default function Layout() {
       return "Discussion";
     if (path === "/rag-documents") return "Knowledge base";
     return "Forum";
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
   };
 
   /** One-line context under the title (helps students orient on each screen). */
   const getSubtitle = () => {
     const path = location.pathname;
-<<<<<<< HEAD
-    if (path === '/dashboard')
-      return 'Browse the feed, search by keyword, or run AI similarity search.';
-    if (path === '/my-questions')
-      return 'Questions you have posted. Open any thread to read replies or edit context.';
-    if (path === '/questions/ask')
-      return 'A clear title and reproducible steps get faster, more accurate answers.';
-    if (path.startsWith('/question/') || (path.startsWith('/questions/') && path !== '/questions/ask'))
-      return 'Read the thread, review related topics, and reply with markdown if you can help.';
-    if (path === '/rag-documents')
-      return 'Private PDF library: reader, semantic search, and AI answers with citations per document.';
-    return '';
-=======
     if (path === "/dashboard")
       return "Browse the feed, search by keyword, or run AI similarity search.";
     if (path === "/my-questions")
@@ -75,7 +43,6 @@ export default function Layout() {
     if (path === "/rag-documents")
       return "Private PDF library: reader, semantic search, and AI answers with citations per document.";
     return "";
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
   };
 
   return (
@@ -90,42 +57,13 @@ export default function Layout() {
         />
         <main className={styles.layout__main}>
           <div className={styles.layout__mainInner}>
-<<<<<<< HEAD
-=======
             {/* Global breadcrumb navigation */}
             <Breadcrumbs />
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
             <Outlet />
           </div>
         </main>
 
         <footer className={styles.layout__footer}>
-<<<<<<< HEAD
-          <div className={styles['layout__footer-content']}>
-            <div className={styles['layout__footer-branding']}>
-              <h4 className={styles['layout__footer-title']}>Evangadi Forum</h4>
-              <p className={styles['layout__footer-tagline']}>
-                A practice space for technical Q&A, peer feedback, and
-                AI-assisted search, built for Evangadi learners and mentors.
-              </p>
-              <p className={styles['layout__footer-copyright']}>
-                © 2026 Evangadi Forum. For educational use.
-              </p>
-            </div>
-            <nav className={styles['layout__footer-nav']}>
-              <a href='#' className={styles['layout__footer-link']}>
-                About
-              </a>
-              <a href='#' className={styles['layout__footer-link']}>
-                Privacy
-              </a>
-              <a href='#' className={styles['layout__footer-link']}>
-                Terms
-              </a>
-              <a href='#' className={styles['layout__footer-link']}>
-                Contact
-              </a>
-=======
           <div className={styles["layout__footer-content"]}>
             <div className={styles["layout__footer-branding"]}>
               <h4 className={styles["layout__footer-title"]}>Evangadi Forum</h4>
@@ -137,7 +75,10 @@ export default function Layout() {
                 © 2026 Evangadi Forum. For educational use.
               </p>
             </div>
-            <nav className={styles["layout__footer-nav"]} aria-label="Site information">
+            <nav
+              className={styles["layout__footer-nav"]}
+              aria-label="Site information"
+            >
               <Link to="/about" className={styles["layout__footer-link"]}>
                 About
               </Link>
@@ -150,7 +91,6 @@ export default function Layout() {
               <Link to="/contact" className={styles["layout__footer-link"]}>
                 Contact
               </Link>
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
             </nav>
           </div>
         </footer>

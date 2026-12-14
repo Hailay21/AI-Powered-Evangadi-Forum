@@ -1,10 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, LogOut, MessageSquare, FileText } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-<<<<<<< HEAD
-=======
 import { getAvatarUrl } from '../../lib/utils';
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
 import styles from './Sidebar.module.css';
 
 /**
@@ -94,18 +91,8 @@ export default function Sidebar() {
           <div className={styles.sidebar__profile}>
             <div className={styles.sidebar__avatar}>
               <img
-<<<<<<< HEAD
-                src={
-                  user?.avatar ||
-                  `https://ui-avatars.com/api/?name=${
-                    user?.firstName || 'User'
-                  }+${user?.lastName || ''}&background=random`
-                }
-                alt={`${user?.firstName} ${user?.lastName}`}
-=======
                 src={getAvatarUrl(user)}
                 alt={`${user?.firstName || ''} ${user?.lastName || ''}`.trim()}
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
                 className={styles['sidebar__avatar-image']}
                 referrerPolicy='no-referrer'
               />
