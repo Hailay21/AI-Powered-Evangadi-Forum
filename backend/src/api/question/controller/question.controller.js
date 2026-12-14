@@ -163,9 +163,6 @@ export const getSingleQuestionController = async (req, res, next) => {
   }
 };
 
-<<<<<<< HEAD
-// Answer fit controller // T-18 start here
-=======
 /**
  * Handles AI-generated answer draft for a question.
  */
@@ -187,8 +184,7 @@ export const generateAiAnswerForQuestionController = async (req, res, next) => {
   }
 };
 
-// Answer fit controller//T-18 start here
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
+// Answer fit controller // T-18 start here
 /**
  * Handles AI relevance assessment of an answer draft against a question.
  */
@@ -211,11 +207,8 @@ export const assessAnswerAgainstQuestionController = async (req, res, next) => {
     next(error);
   }
 };
-<<<<<<< HEAD
 // T-18 end here
-=======
-// T-18 end here
-// added code
+
 // PUT /api/questions/:questionHash
 export const updateQuestionController = async (req, res, next) => {
   try {
@@ -238,4 +231,3 @@ export const updateQuestionController = async (req, res, next) => {
     next(error);
   }
 };
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6

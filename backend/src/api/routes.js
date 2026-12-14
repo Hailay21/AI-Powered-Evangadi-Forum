@@ -10,13 +10,10 @@ export const mainRouter = express.Router();
 mainRouter.use("/auth", authRoutes);
 
 // Question routes
-<<<<<<< HEAD
-mainRouter.use('/questions', questionRoutes);
-=======
 mainRouter.use("/questions", questionRoutes);
-//  /api/answer
+
+// Answer routes
 mainRouter.use("/answers", answerRoutes);
 
 // RAG document routes (Milestone 3)
 mainRouter.use("/rag", ragRoutes);
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6

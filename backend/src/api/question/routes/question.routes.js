@@ -36,9 +36,9 @@ router.get(
 );
 
 /**
-- @route GET /api/questions/search
-- @desc Semantic search for question using vector embeddings based on a text query
-- @access private
+ * @route GET /api/questions/search
+ * @desc Semantic search for question using vector embeddings based on a text query
+ * @access private
  */
 router.get(
   "/search",
@@ -48,9 +48,9 @@ router.get(
 );
 
 /**
-- @route GET /api/questions/:questionHash/similar
-- @desc Get similar questions based on vector embeddings
-- @access Private
+ * @route GET /api/questions/:questionHash/similar
+ * @desc Get similar questions based on vector embeddings
+ * @access Private
  */
 router.get(
   "/:questionHash/similar",
@@ -68,9 +68,9 @@ router.get(
 );
 
 /**
-- @route POST /api/questions
-- @desc Post a new question
-- @access Protected
+ * @route POST /api/questions
+ * @desc Post a new question
+ * @access Protected
  */
 router.post(
   "/",
@@ -81,9 +81,9 @@ router.post(
 
 // Register protected endpoint for AI coaching
 /**
-- @route POST /api/questions/draft-coach
-- @desc AI suggestions for a question draft (title + body)
-- @access Private
+ * @route POST /api/questions/draft-coach
+ * @desc AI suggestions for a question draft (title + body)
+ * @access Private
  */
 router.post(
   "/draft-coach",
@@ -92,9 +92,6 @@ router.post(
   generateQuestionDraftCoachController,
 );
 
-<<<<<<< HEAD
-// Register protected endpoint // T-18 start here
-=======
 /**
  * @route POST /api/questions/translate-draft
  * @desc AI translation of a question draft (Amharic / Tigrigna)
@@ -119,12 +116,11 @@ router.post(
   generateAiAnswerForQuestionController,
 );
 
-// Register protected endpoint//T-18 start here
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
+// Register protected endpoint // T-18 start here
 /**
-- @route POST /api/questions/:questionHash/answer-fit
-- @desc AI relevance check for an answer draft vs the question
-- @access Private
+ * @route POST /api/questions/:questionHash/answer-fit
+ * @desc AI relevance check for an answer draft vs the question
+ * @access Private
  */
 router.post(
   "/:questionHash/answer-fit",
@@ -134,10 +130,6 @@ router.post(
 );
 // T-18 end here
 
-<<<<<<< HEAD
-export default router;
-=======
-// added code
 /**
  * @route PUT /api/questions/:questionHash
  * @desc Update an existing question
@@ -149,5 +141,5 @@ router.put(
   updateQuestionValidation,
   updateQuestionController,
 );
+
 export default router;
->>>>>>> 523c077b265eefd1058f33f781879a741b126bd6
