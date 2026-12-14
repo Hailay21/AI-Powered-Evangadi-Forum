@@ -184,7 +184,7 @@ export const generateAiAnswerForQuestionController = async (req, res, next) => {
   }
 };
 
-// Answer fit controller//T-18 start here
+// Answer fit controller // T-18 start here
 /**
  * Handles AI relevance assessment of an answer draft against a question.
  */
@@ -208,7 +208,7 @@ export const assessAnswerAgainstQuestionController = async (req, res, next) => {
   }
 };
 // T-18 end here
-// added code
+
 // PUT /api/questions/:questionHash
 export const updateQuestionController = async (req, res, next) => {
   try {

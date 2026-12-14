@@ -11,7 +11,8 @@ mainRouter.use("/auth", authRoutes);
 
 // Question routes
 mainRouter.use("/questions", questionRoutes);
-//  /api/answer
+
+// Answer routes
 mainRouter.use("/answers", answerRoutes);
 
 // RAG document routes (Milestone 3)

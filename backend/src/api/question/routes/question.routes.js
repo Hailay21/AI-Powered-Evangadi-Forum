@@ -40,7 +40,6 @@ router.get(
  * @desc Semantic search for question using vector embeddings based on a text query
  * @access private
  */
-
 router.get(
   "/search",
   authenticateUser,
@@ -60,7 +59,7 @@ router.get(
   getSimilarQuestionsController,
 );
 
-//T-10: Get Single Question
+// T-10: Get Single Question
 router.get(
   "/:questionHash",
   authenticateUser,
@@ -79,6 +78,7 @@ router.post(
   createQuestionValidation,
   createQuestionController,
 );
+
 // Register protected endpoint for AI coaching
 /**
  * @route POST /api/questions/draft-coach
@@ -116,7 +116,7 @@ router.post(
   generateAiAnswerForQuestionController,
 );
 
-// Register protected endpoint//T-18 start here
+// Register protected endpoint // T-18 start here
 /**
  * @route POST /api/questions/:questionHash/answer-fit
  * @desc AI relevance check for an answer draft vs the question
@@ -130,7 +130,6 @@ router.post(
 );
 // T-18 end here
 
-// added code
 /**
  * @route PUT /api/questions/:questionHash
  * @desc Update an existing question
@@ -142,4 +141,5 @@ router.put(
   updateQuestionValidation,
   updateQuestionController,
 );
+
 export default router;
