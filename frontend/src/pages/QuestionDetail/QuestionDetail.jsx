@@ -437,3 +437,27 @@ export default function QuestionDetail() {
                   Writing an AI reply for this question…
                 </p>
               )}
+                  {aiAnswer && (
+                <div className={styles.aiAnswerContent}>
+                  <ReactMarkdown>{aiAnswer}</ReactMarkdown>
+
+                  {aiNote && (
+                    <p className={styles.aiAnswerNote}>{aiNote}</p>
+                  )}
+
+                  <button
+                    type="button"
+                    className={styles.aiAnswerButton}
+                    onClick={useAiAnswerInForm}
+                  >
+                    Use this answer
+                  </button>
+                </div>
+              )}
+            </section>
+              </main>
+        </div>
+      </div>
+    </div>
+  );
+}
