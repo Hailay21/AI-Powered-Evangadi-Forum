@@ -416,13 +416,17 @@ export default function PostQuestion() {
                   {sourceDraft && (
                     <div className={styles.compareColumn}>
                       <p className={styles.compareLabel}>Your original</p>
-                      <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                      <div
+                        className={`${styles.coachBlock} ${styles.translateScroll}`}
+                      >
                         <strong>Title</strong>
                         <p className={styles.coachPreview}>
                           {sourceDraft.title}
                         </p>
                       </div>
-                      <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                      <div
+                        className={`${styles.coachBlock} ${styles.translateScroll}`}
+                      >
                         <strong>Details</strong>
                         <p className={styles.coachPreview}>
                           {sourceDraft.content}
@@ -435,7 +439,9 @@ export default function PostQuestion() {
                     <p className={styles.compareLabel}>
                       {translateResult.languageLabel} translation
                     </p>
-                    <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                    <div
+                      className={`${styles.coachBlock} ${styles.translateScroll}`}
+                    >
                       <div className={styles.coachBlockHeader}>
                         <strong>Title</strong>
                         <button
@@ -451,7 +457,9 @@ export default function PostQuestion() {
                         {translateResult.translatedTitle}
                       </p>
                     </div>
-                    <div className={`${styles.coachBlock} ${styles.translateScroll}`}>
+                    <div
+                      className={`${styles.coachBlock} ${styles.translateScroll}`}
+                    >
                       <div className={styles.coachBlockHeader}>
                         <strong>Details</strong>
                         <button

@@ -75,7 +75,10 @@ export default function Layout() {
                 © 2026 Evangadi Forum. For educational use.
               </p>
             </div>
-            <nav className={styles["layout__footer-nav"]} aria-label="Site information">
+            <nav
+              className={styles["layout__footer-nav"]}
+              aria-label="Site information"
+            >
               <Link to="/about" className={styles["layout__footer-link"]}>
                 About
               </Link>
