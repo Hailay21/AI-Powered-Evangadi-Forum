@@ -34,8 +34,10 @@ function normalizeWhitespace(value) {
  * @param {{title: string}} param - An object containing the question title.
  * @returns {string} The normalized question text.
  */
-export function normalizeQuestionText({ title }) {
-  return normalizeWhitespace(`${title || ""}`.normalize("NFKC").toLowerCase());
+export function normalizeQuestionText({ title, content }) {
+  const combinedText = [title, content].filter(Boolean).join(" ");
+
+  return normalizeWhitespace(combinedText.normalize("NFKC").toLowerCase());
 }
 
 /**
@@ -271,7 +273,7 @@ async function retrieveReadyEmbeddings() {
 export async function findSimilarQuestionsByText({ sourceText, threshold, k }) {
   // Normalize parameters
   const normalizedK = k || RECOMMEND_K;
-  const normalizedThreshold = threshold || RECOMMEND_THRESHOLD;
+  const normalizedThreshold = threshold ?? RECOMMEND_THRESHOLD;
   // Use RETRIEVAL_QUERY task type when searching against stored documents
   let embeddingResult;
   try {
